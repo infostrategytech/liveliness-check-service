@@ -2,15 +2,15 @@
 
 set -euo pipefail
 
-# Navigate to project root
+# Run relative to the repository, not the caller's working directory.
 cd "$(dirname "$0")/.."
 
 mkdir -p models
 
-# BlazeFace Short-Range
+# Download the short-range face detector.
 FACE_DETECTOR_URL="https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite"
 
-# MediaPipe Face Landmarker
+# Download the face landmarker.
 FACE_LANDMARKER_URL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task"
 
 echo "Downloading BlazeFace model..."

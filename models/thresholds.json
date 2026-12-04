@@ -1,0 +1,169 @@
+{
+  "labels": [
+    "glasses",
+    "covered_lower_face",
+    "other_occlusion"
+  ],
+  "threshold": 0.5,
+  "thresholds": {
+    "glasses": 0.5,
+    "covered_lower_face": 0.5,
+    "other_occlusion": 0.5
+  },
+  "calibration": {
+    "method": "ROC/AUC statistical operating point + NLL temperature scaling folded into final linear layer (unified 0.50 threshold)",
+    "operating_point_policy": "youden_j_capped",
+    "max_fpr": 0.05,
+    "val_metrics_at_unified_threshold": {
+      "glasses": {
+        "roc_auc": 0.9967,
+        "roc_auc_95ci": [
+          0.995,
+          0.9981
+        ],
+        "pr_auc": 0.994,
+        "brier_score": 0.0138,
+        "tpr_recall": 0.9846,
+        "tpr_95ci": [
+          0.978,
+          0.9905
+        ],
+        "fpr": 0.0158,
+        "fpr_95ci": [
+          0.0112,
+          0.0205
+        ],
+        "precision": 0.9711,
+        "f1": 0.9778,
+        "roc_operating_points": {
+          "selected_rule": "youden_j",
+          "raw_optimal_threshold": 0.376,
+          "temperature": 1.1752,
+          "youden_j": {
+            "threshold": 0.376,
+            "tpr": 0.9846,
+            "fpr": 0.0158,
+            "J": 0.9689
+          },
+          "eer": {
+            "threshold": 0.376,
+            "tpr": 0.9846,
+            "fpr": 0.0158,
+            "eer": 0.0156
+          },
+          "max_fpr": {
+            "threshold": 0.1134,
+            "tpr": 0.9912,
+            "fpr": 0.0304
+          }
+        }
+      },
+      "covered_lower_face": {
+        "roc_auc": 0.9995,
+        "roc_auc_95ci": [
+          0.9992,
+          0.9997
+        ],
+        "pr_auc": 0.9989,
+        "brier_score": 0.0062,
+        "tpr_recall": 0.9907,
+        "tpr_95ci": [
+          0.986,
+          0.9949
+        ],
+        "fpr": 0.0065,
+        "fpr_95ci": [
+          0.0041,
+          0.0091
+        ],
+        "precision": 0.9854,
+        "f1": 0.988,
+        "roc_operating_points": {
+          "selected_rule": "youden_j",
+          "raw_optimal_threshold": 0.3721,
+          "temperature": 1.5364,
+          "youden_j": {
+            "threshold": 0.3721,
+            "tpr": 0.9913,
+            "fpr": 0.0065,
+            "J": 0.9848
+          },
+          "eer": {
+            "threshold": 0.2124,
+            "tpr": 0.9918,
+            "fpr": 0.0081,
+            "eer": 0.0082
+          },
+          "max_fpr": {
+            "threshold": 0.0253,
+            "tpr": 0.9962,
+            "fpr": 0.0237
+          }
+        }
+      },
+      "other_occlusion": {
+        "roc_auc": 0.995,
+        "roc_auc_95ci": [
+          0.9927,
+          0.9972
+        ],
+        "pr_auc": 0.9734,
+        "brier_score": 0.0281,
+        "tpr_recall": 0.9763,
+        "tpr_95ci": [
+          0.958,
+          0.9929
+        ],
+        "fpr": 0.041,
+        "fpr_95ci": [
+          0.0314,
+          0.0505
+        ],
+        "precision": 0.8252,
+        "f1": 0.8944,
+        "roc_operating_points": {
+          "selected_rule": "youden_j",
+          "raw_optimal_threshold": 0.1238,
+          "temperature": 1.8156,
+          "youden_j": {
+            "threshold": 0.1238,
+            "tpr": 0.9763,
+            "fpr": 0.041,
+            "J": 0.9353
+          },
+          "eer": {
+            "threshold": 0.211,
+            "tpr": 0.9695,
+            "fpr": 0.0343,
+            "eer": 0.0324
+          },
+          "max_fpr": {
+            "threshold": 0.1238,
+            "tpr": 0.9763,
+            "fpr": 0.041
+          }
+        }
+      }
+    }
+  },
+  "preprocessing_contract": {
+    "input_size": [
+      112,
+      112
+    ],
+    "color_space": "RGB",
+    "exif_transpose": true,
+    "crop_margin": 1.45,
+    "forehead_shift": 0.06,
+    "border_padding": "edge",
+    "value_range_onnx_tflite": [
+      0.0,
+      1.0
+    ],
+    "layout_onnx": "NCHW",
+    "value_range_coreml": [
+      0,
+      255
+    ]
+  }
+}

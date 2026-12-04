@@ -25,6 +25,13 @@ models/*.tflite
 models/*.task
 models/*.onnx
 
+# Local MLOps training, notebooks, artifacts, and working docs
+notebooks/
+training/
+artifacts/
+docs/
+uv.lock
+
 # Sensitive biometric data
 assets/test_images/
 assets/test_videos/
