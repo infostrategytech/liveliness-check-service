@@ -1,0 +1,17 @@
+# Computer Vision and Machine Learning
+mediapipe
+numpy
+
+# Image Processing and Visualization
+opencv-contrib-python
+pillow
+matplotlib
+
+# Configuration and Data Validation
+pydantic
+pydantic-settings
+
+# Testing and Code Quality
+pytest
+pytest-cov
+ruff

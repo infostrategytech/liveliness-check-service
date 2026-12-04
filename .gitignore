@@ -1,0 +1,47 @@
+# Virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Linting
+.ruff_cache/
+
+# Pretrained model artifacts
+models/*.tflite
+models/*.task
+models/*.onnx
+
+# Sensitive biometric data
+assets/test_images/
+assets/test_videos/
+captures/
+recordings/
+uploads/
+
+# Generated outputs
+outputs/
+
+# Logs
+*.log
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
