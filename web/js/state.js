@@ -1,5 +1,3 @@
-// Shared page elements, runtime state, and occlusion UI helpers.
-
 export const IMG = 112;
 export const $ = id => document.getElementById(id);
 

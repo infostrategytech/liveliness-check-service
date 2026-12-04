@@ -41,6 +41,7 @@ liveliness-check-service/
 - `GET /api/health` — Service health, model version, and unified threshold
 - `GET /config.json` — Runtime MediaPipe confidence and FPS config for clients
 - `POST /api/analyze` — Single-frame quality gating and occlusion classification
+- `POST /api/liveness/passive` — Passive-first anti-spoofing gate (passes genuine, rejects spoof, or issues 3-step challenge when inconclusive)
 - `GET /api/liveness/challenges` — Predefined challenge catalog
 - `POST /api/liveness/session` — Issues a one-time session with 3 random challenges & single-use nonce
 - `POST /api/liveness/verify` — Authoritatively verifies neutral selfie, 3 challenge frames, traces & anti-replay

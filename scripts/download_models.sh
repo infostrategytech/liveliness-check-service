@@ -2,32 +2,28 @@
 
 set -euo pipefail
 
-# Run relative to the repository, not the caller's working directory.
 cd "$(dirname "$0")/.."
-
 mkdir -p models
 
-# Download the short-range face detector.
+# MediaPipe models (Apache-2.0)
 FACE_DETECTOR_URL="https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite"
-
-# Download the face landmarker.
 FACE_LANDMARKER_URL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task"
 
-echo "Downloading BlazeFace model..."
+# Passive Anti-Spoofing MiniFASNet ensemble (Apache-2.0, Silent-Face-Anti-Spoofing)
+PAD_V2_URL="https://huggingface.co/yakhyo/uniface-weights/resolve/main/minifasnet_v2.onnx"
+PAD_V1SE_URL="https://huggingface.co/yakhyo/uniface-weights/resolve/main/minifasnet_v1se.onnx"
 
-curl -fL "$FACE_DETECTOR_URL" \
-    -o models/face_detector.tflite
+echo "Downloading BlazeFace detector..."
+curl -fL "$FACE_DETECTOR_URL" -o models/face_detector.tflite
 
-echo "Downloading Face Landmarker model..."
+echo "Downloading MediaPipe Face Landmarker..."
+curl -fL "$FACE_LANDMARKER_URL" -o models/face_landmarker.task
 
-curl -fL "$FACE_LANDMARKER_URL" \
-    -o models/face_landmarker.task
+echo "Downloading MiniFASNetV2 (2.7x Passive PAD, Apache-2.0)..."
+curl -fL "$PAD_V2_URL" -o models/minifasnet_v2.onnx
 
-echo "Model downloads completed successfully."
+echo "Downloading MiniFASNetV1SE (4.0x Passive PAD, Apache-2.0)..."
+curl -fL "$PAD_V1SE_URL" -o models/minifasnet_v1se.onnx
 
+echo "Model downloads completed."
 ls -lh models/
-
-echo "Model checksums:"
-
-sha256sum models/face_detector.tflite \
-          models/face_landmarker.task

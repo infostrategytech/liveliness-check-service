@@ -1,26 +1,23 @@
-// Starts the camera, frame loop, and browser UI event handlers.
-
 import { $, appState, applyThresholds, clearBars, dom, loadRuntimeConfigAndThresholds, resetOcclusionFlags, say, setStatus, updateFlags } from "./state.js";
 import { activeDelegate, closeDetectors, drawOverlay, extractFaceMetrics, imageDetector, loadDetectors, positioningIssue, videoLandmarker } from "./tracker.js";
 import { analyzeWithBackend, assessBrowserQuality, checkBackendHealth, drawFaceCrop, loadBrowserModel, onnxSession, toTensor } from "./occlusion.js";
 import { advanceLiveness, beginLivenessSession, liveness, resetLiveness, setChallengePaused } from "./challenge.js";
+import { clearPadBar, padState, pollLivePad } from "./passive.js";
 
-let stream = null, rafId = null, generation = 0, lastVideoTime = -1;
+let stream = null, rafId = null, generation = 0, lastVideoTime = -1, latestBox = null, logCount = 0;
 let lastBackendAt = 0, lastQualityAt = 0, latencyEma = null, fpsEma = null, lastFrameAt = performance.now();
-let logCount = 0;
 
 function updateIdleBanner(metrics, nFaces, quality) {
-  const posMsg = positioningIssue(metrics.box, dom.video.videoWidth, dom.video.videoHeight);
-  if (nFaces > 1) say("Make sure only your face is visible.", false);
-  else if (appState.flags.covered_lower_face?.flag) say("Make sure your face is not covered.", false);
-  else if (appState.flags.other_occlusion?.flag) say("Make sure your face is clearly visible.", false);
-  else if (appState.flags.glasses?.flag) say("Glasses detected. Take off your glasses.", false);
-  else if (quality?.flags?.includes("LOW_LIGHT")) say("Move to a well-lit area.", false);
-  else if (quality?.flags?.includes("EXCESSIVE_BACKLIGHT")) say("Turn toward a light source.", false);
-  else if (quality?.flags?.includes("IMAGE_BLURRY")) say("Hold still.", false);
-  else if (posMsg) say(posMsg, false);
-  else if (quality?.flags?.includes("OVEREXPOSED")) say("Move away from direct light.", false);
-  else say("Looks good. Ready to capture.", true);
+  const posMsg = positioningIssue(metrics.box, dom.video.videoWidth, dom.video.videoHeight), f = appState.flags, qf = quality?.flags || [];
+  const msg = nFaces > 1 ? "Make sure only your face is visible."
+    : padState.spoofFlag ? "We couldn't verify you. Make sure you are directly in front of the camera."
+    : f.covered_lower_face?.flag ? "Make sure your face is not covered."
+    : f.other_occlusion?.flag ? "Make sure your face is clearly visible."
+    : f.glasses?.flag ? "Glasses detected. Take off your glasses."
+    : qf.includes("LOW_LIGHT") ? "Move to a well-lit area."
+    : qf.includes("EXCESSIVE_BACKLIGHT") ? "Turn toward a light source."
+    : qf.includes("IMAGE_BLURRY") ? "Hold still." : posMsg || (qf.includes("OVEREXPOSED") ? "Move away from direct light." : null);
+  say(msg || "Looks good. Ready to capture.", !msg);
 }
 
 async function loop(token) {
@@ -43,14 +40,15 @@ async function loop(token) {
       });
     }
 
-    const occluded = Boolean(appState.flags.glasses?.flag || appState.flags.covered_lower_face?.flag || appState.flags.other_occlusion?.flag);
+    const occluded = Boolean(padState.spoofFlag || appState.flags.glasses?.flag || appState.flags.covered_lower_face?.flag || appState.flags.other_occlusion?.flag);
     drawOverlay(metrics, nFaces, occluded, Boolean(liveness?.pausedReason), +dom.margin.value);
 
     if (!metrics) {
-      resetOcclusionFlags(); clearBars(); appState.lastQuality = null;
+      latestBox = null; resetOcclusionFlags(); clearBars(); clearPadBar(); appState.lastQuality = null;
       if (liveness?.phase === "CHALLENGE") setChallengePaused("Position your face within the frame.");
       else { if (liveness?.phase === "NEUTRAL") liveness.neutralStreak = 0; say("Position your face within the frame.", false); }
     } else {
+      latestBox = metrics.box;
       const cropData = drawFaceCrop(dom.video, metrics.box, +dom.margin.value);
       if (!liveness || liveness.phase === "DONE") {
         dom.mYaw.textContent = `${metrics.yaw.toFixed(0)}°`; dom.mPitch.textContent = `${metrics.rawPitch.toFixed(0)}°`;
@@ -70,6 +68,7 @@ async function loop(token) {
           appState.lastQuality = assessBrowserQuality(dom.video, cropData, metrics.box);
           lastQualityAt = now;
         }
+        pollLivePad(dom.video, metrics.box, now);
         if (!inChallenge) updateIdleBanner(metrics, nFaces, appState.lastQuality);
       }
       if (inChallenge) advanceLiveness(metrics, nFaces, appState.lastQuality);
@@ -85,14 +84,11 @@ async function loop(token) {
 }
 
 function stopCamera(msg = "Camera stopped.") {
-  generation++;
-  appState.running = false;
-  cancelAnimationFrame(rafId);
-  stream?.getTracks().forEach(t => t.stop());
-  stream = null; dom.video.srcObject = null;
+  generation++; appState.running = false; cancelAnimationFrame(rafId);
+  stream?.getTracks().forEach(t => t.stop()); stream = null; dom.video.srcObject = null;
   dom.octx.clearRect(0, 0, dom.overlay.width, dom.overlay.height);
   dom.start.textContent = "Start camera"; dom.start.classList.add("primary");
-  resetLiveness(); say(msg, true);
+  clearPadBar(); resetLiveness(); say(msg, true);
 }
 
 async function startCamera() {
@@ -109,7 +105,6 @@ async function startCamera() {
   resetOcclusionFlags(); say("Camera active.", true);
   rafId = requestAnimationFrame(() => loop(token));
 }
-
 async function runStaticImage(img) {
   const det = imageDetector ? imageDetector.detect(img).detections : [];
   const box = det.length ? det.map(d => d.boundingBox).sort((a, b) => b.width * b.height - a.width * a.height)[0]
@@ -121,7 +116,6 @@ async function runStaticImage(img) {
   updateFlags(out[Object.keys(out)[0]].data, 1);
   updateIdleBanner({ box }, Math.max(1, det.length), assessBrowserQuality(img, cropData, box));
 }
-
 dom.start.onclick = () => (appState.running ? stopCamera() : startCamera());
 dom.startLiveness.onclick = () => beginLivenessSession(startCamera, () => Boolean(videoLandmarker));
 dom.cancelLiveness.onclick = () => { resetLiveness("Liveness check cancelled."); say("Liveness check cancelled.", false); };
@@ -134,7 +128,8 @@ $("presetJson").onclick = () => applyThresholds(appState.rawJsonThresholds, "Rel
 dom.fileInput.onchange = () => {
   const f = dom.fileInput.files?.[0]; if (!f) return;
   if (appState.running) stopCamera();
-  const img = new Image(); img.onload = () => { appState.lastImage = img; dom.video.style.display = "none"; dom.photo.src = img.src; dom.photo.style.display = "block"; dom.stage.classList.remove("mirror"); runStaticImage(img); };
+  const img = new Image();
+  img.onload = () => { Object.assign(appState, { lastImage: img }); dom.video.style.display = "none"; dom.photo.src = img.src; dom.photo.style.display = "block"; dom.stage.classList.remove("mirror"); runStaticImage(img); };
   img.src = URL.createObjectURL(f);
 };
 $("logBtn").onclick = () => {

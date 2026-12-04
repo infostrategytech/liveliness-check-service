@@ -25,7 +25,7 @@
 
     <div class="liveness-box">
       <div class="liveness-head">
-        <strong>Active Liveness Challenge (3 Random Steps)</strong>
+        <strong>Liveness Check (Passive PAD + Step-Up Challenge)</strong>
         <div class="btn-group">
           <span id="challengeTimer" class="timer">Idle</span>
           <button id="startLiveness" class="accent" type="button">Start Liveness Check</button>
@@ -84,6 +84,16 @@
     </div>
 
     <div id="bars"></div>
+
+    <div class="bar-block" id="padBlock">
+      <div class="row">
+        <label>Anti-Spoof (Live)</label>
+        <div class="track"><div id="padFill" class="fill"></div><div id="padTick" class="tick" style="left:35%"></div></div>
+        <span id="padPct" class="pct">n/a</span>
+        <span id="padChip" class="chip">wait</span>
+      </div>
+      <div id="padMeta" class="stats">Multi-scale Passive PAD runs simultaneously in real time.</div>
+    </div>
 
     <div class="ctl">
       <span>Crop margin</span>

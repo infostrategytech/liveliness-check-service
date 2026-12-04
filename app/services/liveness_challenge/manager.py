@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Sequence
 
 from app.schemas.liveness import parse_face_box
+from app.services.anti_spoofing import PassivePADService
 from app.services.face_assessment.occlusion import OcclusionONNXService
 from app.services.liveness_challenge.catalog import (
     CHALLENGE_CATALOG,
@@ -44,6 +45,7 @@ class LivenessChallengeManager:
         step_frames_bytes: Sequence[bytes],
         telemetry: Dict[str, Any],
         occlusion_service: Optional[OcclusionONNXService] = None,
+        pad_service: Optional[PassivePADService] = None,
     ) -> Dict[str, Any]:
         mver = occlusion_service.model_version if occlusion_service else "liveness_v1.0.0"
         sess, early_err = self.store.consume_attempt(session_id, nonce, mver)
@@ -82,6 +84,10 @@ class LivenessChallengeManager:
         if occ_fail is not None:
             return self.store.reject(sess, occ_fail[0], occ_fail[1], False, occ_fail[2], mver)
 
+        pad_report = pad_service.evaluate_sequence([n_img, *s_imgs], [n_box, *s_boxes]) if pad_service else None
+        if pad_report and pad_report["band"] == "SUSPECTED_SPOOF":
+            return self.store.reject(sess, "PASSIVE_PAD_SPOOF", GENERIC_SECURITY_MESSAGE, True, {"passive_pad": pad_report}, mver)
+
         submitted = telemetry.get("steps")
         if not isinstance(submitted, list) or len(submitted) != len(expected):
             return self.store.reject(sess, "CHALLENGE_ORDER_MISMATCH", GENERIC_SECURITY_MESSAGE, True, {"expected": expected}, mver)
@@ -119,5 +125,6 @@ class LivenessChallengeManager:
                 "neutral_selfie_quality": occ_rep["quality"] if occ_rep else None,
                 "neutral_selfie_occlusion": occ_rep["probabilities"] if occ_rep else None,
                 "step_occlusion": step_occ if occlusion_service else None,
+                "passive_pad": pad_report,
             },
         )
