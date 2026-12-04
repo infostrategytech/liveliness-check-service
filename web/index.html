@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liveness Check &amp; Occlusion Service</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>In-House Liveness Check &amp; Occlusion Classifier</h1>
+  <p class="sub">Local MediaPipe FaceLandmarker + ONNX occlusion checks + server-verified 3-step randomized liveness challenges.</p>
+</header>
+
+<main>
+  <section class="card">
+    <div id="stage" class="stage mirror">
+      <video id="video" playsinline muted></video>
+      <img id="photo" alt="Uploaded test frame">
+      <canvas id="overlay"></canvas>
+    </div>
+    <div id="banner" class="banner">Press Start Liveness Check or Start camera to begin.</div>
+    <div id="status"></div>
+
+    <div class="liveness-box">
+      <div class="liveness-head">
+        <strong>Active Liveness Challenge (3 Random Steps)</strong>
+        <div class="btn-group">
+          <span id="challengeTimer" class="timer">Idle</span>
+          <button id="startLiveness" class="accent" type="button">Start Liveness Check</button>
+          <button id="cancelLiveness" class="small" type="button" hidden>Cancel</button>
+        </div>
+      </div>
+
+      <div id="challengeSteps" class="steps">
+        <div class="step-pill">Step 1: Random</div>
+        <div class="step-pill">Step 2: Random</div>
+        <div class="step-pill">Step 3: Random</div>
+      </div>
+
+      <div class="progress-track"><div id="challengeProgress" class="progress-fill"></div></div>
+      <div id="challengeHint" class="stats">Server picks 3 random challenges per session, issues a one-time nonce, and verifies transitions + anti-replay on the captured frames.</div>
+
+      <div class="pose-grid">
+        <div class="pose-cell">Yaw<b id="mYaw">0°</b></div>
+        <div class="pose-cell">Pitch<b id="mPitch">0°</b></div>
+        <div class="pose-cell">Smile<b id="mSmile">0%</b></div>
+        <div class="pose-cell">Blink<b id="mBlink">0%</b></div>
+        <div class="pose-cell">Jaw<b id="mJaw">0%</b></div>
+      </div>
+
+      <div id="verdictBox" class="verdict" hidden>
+        <div class="verdict-top">
+          <img id="verdictSelfie" alt="Verified selfie" hidden>
+          <div>
+            <div id="verdictTitle" class="verdict-title"></div>
+            <div id="verdictSub" class="stats"></div>
+          </div>
+        </div>
+        <pre id="verdictJson"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="ctl">
+      <button id="start" class="primary" type="button">Start camera</button>
+      <label class="file-btn">Test image<input id="fileInput" type="file" accept="image/*"></label>
+      <select id="inferenceMode" title="Inference location">
+        <option value="browser">Browser ONNX (Fastest)</option>
+        <option value="backend">Local server backend</option>
+      </select>
+      <select id="model" title="Model file">
+        <option value="/models/occlusion_fp32.onnx">FP32 model</option>
+        <option value="/models/occlusion_int8.onnx">INT8 model</option>
+      </select>
+    </div>
+
+    <div class="ctl">
+      <span class="muted-label">Thresholds:</span>
+      <button id="presetSafe" class="small" type="button">Unified 0.50</button>
+      <button id="presetJson" class="small" type="button">Reload thresholds.json</button>
+    </div>
+
+    <div id="bars"></div>
+
+    <div class="ctl">
+      <span>Crop margin</span>
+      <input id="margin" type="range" min="1.0" max="2.2" step="0.05" value="1.45">
+      <span id="marginVal">1.45</span>
+    </div>
+    <div class="ctl">
+      <span>Frames to confirm</span>
+      <input id="nframes" type="range" min="1" max="12" step="1" value="5">
+      <span id="nframesVal">5</span>
+    </div>
+
+    <div class="flex">
+      <div>
+        <canvas id="crop" width="112" height="112"></canvas>
+        <div class="stats">112x112 model input</div>
+      </div>
+      <div class="stats" id="stats">Latency: n/a<br>FPS: n/a<br>Tracker: loading...</div>
+    </div>
+
+    <div class="log-wrap">
+      <div class="log-head">
+        <strong>Snapshot log</strong>
+        <div class="btn-group">
+          <button id="logBtn" class="small" type="button">Log current</button>
+          <button id="clearLogBtn" class="small" type="button">Clear</button>
+        </div>
+      </div>
+      <div id="log">No snapshots logged yet.</div>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

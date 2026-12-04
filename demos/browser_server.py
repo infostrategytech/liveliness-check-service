@@ -1,4 +1,3 @@
-"""Local-only static demo server; never serves the repository or .env."""
 import argparse
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

@@ -1,4 +1,3 @@
-"""Verify model initialization without a webcam or customer images."""
 from time import perf_counter
 
 from mediapipe.tasks import python
@@ -27,7 +26,7 @@ def verify_face_landmarker():
         min_face_detection_confidence=settings.MIN_FACE_DETECTION_CONFIDENCE,
         min_face_presence_confidence=settings.MIN_FACE_PRESENCE_CONFIDENCE,
         min_tracking_confidence=settings.MIN_FACE_TRACKING_CONFIDENCE,
-        output_face_blendshapes=False,
+        output_face_blendshapes=True,
         output_facial_transformation_matrixes=True,
     )
     start = perf_counter()
