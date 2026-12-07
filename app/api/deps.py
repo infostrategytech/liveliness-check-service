@@ -54,3 +54,27 @@ def get_pad_service() -> Optional[PassivePADService]:
 
 def get_challenge_manager() -> LivenessChallengeManager:
     return _challenge_manager
+
+
+from threading import Lock
+from app.services.face_detection.detector import FaceDetectionService
+from app.services.facial_landmarks.extractor import FacialLandmarkService
+from app.services.face_assessment.assessment import FaceAssessmentService
+
+init_lock = Lock()
+
+
+def get_face_assessment_service(request):
+    with init_lock:
+        service = getattr(request.app.state, 'frame_service', None)
+        if service is None:
+            detector = FaceDetectionService(settings.FACE_DETECTOR_MODEL_PATH, settings.MIN_FACE_DETECTION_CONFIDENCE)
+            try:
+                landmarker = FacialLandmarkService(settings.FACE_LANDMARKER_MODEL_PATH, settings.MIN_FACE_DETECTION_CONFIDENCE, settings.MIN_FACE_PRESENCE_CONFIDENCE)
+            except Exception:
+                detector.close()
+                raise
+            service = request.app.state.frame_service = FaceAssessmentService(detector, landmarker)
+        return service
+
+

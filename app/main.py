@@ -10,6 +10,8 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes_analyze import router as analyze_router
 from app.api.routes_health import router as health_router
 from app.api.routes_liveness import router as liveness_router
+from app.api.routes_captures import router as captures_router
+# from app.api.routes_frames import router as frames_router
 from app.core.config import settings
 
 
@@ -29,6 +31,8 @@ def create_app() -> FastAPI:
     application.include_router(health_router)
     application.include_router(analyze_router)
     application.include_router(liveness_router)
+    application.include_router(captures_router)
+    # application.include_router(frames_router)
 
     if WEB_DIR.is_dir():
         application.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")

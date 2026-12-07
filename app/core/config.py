@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     LIVENESS_MAX_ATTEMPTS: int = Field(default=3, ge=1, le=10)
 
     # Performance and upload limits
+    ENABLE_LOCAL_CAPTURE_API: bool = False
     TARGET_INFERENCE_FPS: int = Field(default=10, gt=0)
     MAX_IMAGE_BYTES: int = Field(default=10 * 1024 * 1024, gt=0)
 
