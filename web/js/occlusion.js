@@ -1,6 +1,5 @@
-// Runs local occlusion checks and calls the API for server validation.
-
 import { IMG, appState, dom, say, setStatus, updateFlags } from "./state.js";
+import { applyPadResult } from "./passive.js";
 
 const qualityCanvas = document.createElement("canvas");
 const backendCanvas = document.createElement("canvas");
@@ -9,16 +8,13 @@ export let onnxSession = null;
 let backendBusy = false;
 
 export function cropRect(box, margin) {
-  const cx = box.originX + box.width / 2;
-  const cy = box.originY + box.height / 2 - 0.06 * box.height;
+  const cx = box.originX + box.width / 2, cy = box.originY + box.height / 2 - 0.06 * box.height;
   const s = Math.max(box.width, box.height) * margin;
   return { x: cx - s / 2, y: cy - s / 2, s };
 }
-
 export function drawFaceCrop(source, box, margin) {
   const r = cropRect(box, margin);
-  dom.cctx.fillStyle = "#000";
-  dom.cctx.fillRect(0, 0, IMG, IMG);
+  dom.cctx.fillStyle = "#000"; dom.cctx.fillRect(0, 0, IMG, IMG);
   dom.cctx.drawImage(source, r.x, r.y, r.s, r.s, 0, 0, IMG, IMG);
   return dom.cctx.getImageData(0, 0, IMG, IMG);
 }
@@ -136,6 +132,7 @@ export async function analyzeWithBackend(source, box, nFaces, silentBanner = fal
     const result = await resp.json();
     if (!resp.ok) throw new Error(result.detail || resp.statusText);
     updateFlags(appState.labels.map(l => result.probabilities[l] ?? 0));
+    if (result.passive_pad) applyPadResult(result.passive_pad);
     appState.lastQuality = result.quality || null;
     if (!silentBanner) {
       const msg = nFaces > 1 ? "Make sure only your face is visible." : (result.instruction ? `${result.instruction}.` : "Looks good. Ready to capture.");

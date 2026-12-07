@@ -1,0 +1,81 @@
+import { $ } from "./state.js";
+
+const padCanvas = document.createElement("canvas");
+const PAD_POLL_MS = 450;
+const SPOOF_CONFIRM_HITS = 2;
+
+const toBlob = (cv, q = 0.80) => new Promise(r => cv.toBlob(r, "image/jpeg", q));
+
+export const padState = {
+  band: "IDLE",
+  liveScore: null,
+  spoofStreak: 0,
+  spoofFlag: false,
+  busy: false,
+  lastPollAt: 0,
+};
+
+export function clearPadBar() {
+  padState.band = "IDLE";
+  padState.liveScore = null;
+  padState.spoofStreak = 0;
+  padState.spoofFlag = false;
+  const fill = $("padFill"), pct = $("padPct"), chip = $("padChip"), meta = $("padMeta");
+  if (!fill) return;
+  fill.style.width = "0%";
+  pct.textContent = "n/a";
+  chip.textContent = "wait";
+  chip.className = "chip";
+  meta.textContent = "Multi-scale Passive PAD runs simultaneously in real time.";
+}
+
+export function applyPadResult(pad) {
+  if (!pad) return;
+  padState.band = pad.band;
+  padState.liveScore = pad.live_score;
+  if (pad.band === "SUSPECTED_SPOOF") {
+    padState.spoofStreak++;
+    if (padState.spoofStreak >= SPOOF_CONFIRM_HITS) padState.spoofFlag = true;
+  } else {
+    padState.spoofStreak = 0;
+    padState.spoofFlag = false;
+  }
+
+  const fill = $("padFill"), pct = $("padPct"), chip = $("padChip"), meta = $("padMeta"), tick = $("padTick");
+  if (!fill) return;
+  const scorePct = (pad.live_score * 100).toFixed(1);
+  fill.style.width = `${scorePct}%`;
+  fill.style.background = pad.band === "GENUINE" ? "var(--ok)" : pad.band === "SUSPECTED_SPOOF" ? "var(--warn)" : "var(--bar)";
+  if (tick && pad.thresholds?.spoof_low != null) tick.style.left = `${pad.thresholds.spoof_low * 100}%`;
+  pct.textContent = `${scorePct}%`;
+  chip.textContent = pad.band === "GENUINE" ? "LIVE" : pad.band === "SUSPECTED_SPOOF" ? "SPOOF" : "CHECK";
+  chip.className = "chip" + (pad.band === "SUSPECTED_SPOOF" ? " on" : "");
+
+  const v2 = pad.per_model?.minifasnet_v2?.live_prob;
+  const v1 = pad.per_model?.minifasnet_v1se?.live_prob;
+  meta.textContent = (v2 != null && v1 != null)
+    ? `Live 2.7x: ${(v2 * 100).toFixed(0)}% | Wide 4.0x: ${(v1 * 100).toFixed(0)}% | Band: ${pad.band}`
+    : `Band: ${pad.band}`;
+}
+
+export async function pollLivePad(source, box, now = performance.now()) {
+  if (padState.busy || !box || now - padState.lastPollAt < PAD_POLL_MS) return;
+  padState.busy = true;
+  padState.lastPollAt = now;
+  try {
+    padCanvas.width = source.videoWidth || source.naturalWidth;
+    padCanvas.height = source.videoHeight || source.naturalHeight;
+    padCanvas.getContext("2d").drawImage(source, 0, 0);
+    const blob = await toBlob(padCanvas, 0.80);
+    if (!blob) return;
+    const form = new FormData();
+    form.append("image", blob, "pad.jpg");
+    form.append("face_x", String(box.originX));
+    form.append("face_y", String(box.originY));
+    form.append("face_width", String(box.width));
+    form.append("face_height", String(box.height));
+    const resp = await fetch("/api/pad-frame", { method: "POST", body: form });
+    if (resp.ok) applyPadResult(await resp.json());
+  } catch { /* The next poll retries after a transient request failure. */ }
+  finally { padState.busy = false; }
+}

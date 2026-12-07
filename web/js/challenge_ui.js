@@ -1,6 +1,6 @@
-// Updates challenge status and coordinates session uploads.
-
 import { appState, dom, say, setStatus } from "./state.js";
+import { postChallengeVerification, postPassiveGate } from "./liveness_api.js";
+import { padState } from "./passive.js";
 
 const RELAXED_OTHER = new Set(["OPEN_MOUTH", "TURN_LEFT", "TURN_RIGHT", "NOD_UP"]);
 
@@ -9,17 +9,14 @@ let timerId = null;
 
 export function snapshotVideo() {
   const cv = document.createElement("canvas");
-  cv.width = dom.video.videoWidth;
-  cv.height = dom.video.videoHeight;
+  cv.width = dom.video.videoWidth; cv.height = dom.video.videoHeight;
   cv.getContext("2d").drawImage(dom.video, 0, 0);
   return cv;
 }
 
-const canvasToBlob = (cv, q = 0.88) => new Promise(r => cv.toBlob(r, "image/jpeg", q));
-
 export function renderChallengePills() {
-  if (!liveness) {
-    dom.challengeSteps.innerHTML = `<div class="step-pill">Step 1: Random</div><div class="step-pill">Step 2: Random</div><div class="step-pill">Step 3: Random</div>`;
+  if (!liveness || !liveness.challenges.length) {
+    dom.challengeSteps.innerHTML = `<div class="step-pill">Passive PAD</div><div class="step-pill">Step-Up (if needed)</div><div class="step-pill">Verified</div>`;
     return;
   }
   dom.challengeSteps.innerHTML = liveness.challenges.map((ch, i) => {
@@ -33,20 +30,18 @@ export function renderChallengePills() {
   }).join("");
 }
 
-export function resetLiveness(msg = "Server picks 3 random challenges per session, issues a one-time nonce, and verifies transitions + anti-replay on the captured frames.") {
+export function resetLiveness(msg = "Passive anti-spoofing runs automatically first; 3 random challenges trigger if passive PAD is inconclusive.") {
   if (timerId) { clearInterval(timerId); timerId = null; }
   liveness = null;
-  dom.challengeTimer.textContent = "Idle";
-  dom.challengeProgress.style.width = "0%";
-  dom.challengeHint.textContent = msg;
-  dom.cancelLiveness.hidden = true;
-  dom.startLiveness.disabled = false;
+  dom.challengeTimer.textContent = "Idle"; dom.challengeProgress.style.width = "0%";
+  dom.challengeHint.textContent = msg; dom.cancelLiveness.hidden = true; dom.startLiveness.disabled = false;
   renderChallengePills();
 }
 
 export function getChallengeBlocker(nFaces, quality, activeCode = null) {
   if (nFaces === 0) return "Position your face within the frame.";
   if (nFaces > 1) return "Make sure only your face is visible.";
+  if (padState.spoofFlag) return "We couldn't verify you. Make sure you are directly in front of the camera.";
   if (appState.flags.covered_lower_face?.flag) return "Make sure your face is not covered.";
   const otherProb = appState.lastProbs ? (appState.lastProbs[appState.labels.indexOf("other_occlusion")] ?? 0) : 0;
   const otherHit = (activeCode && RELAXED_OTHER.has(activeCode))
@@ -74,38 +69,70 @@ export function setChallengePaused(reason) {
   if (changed) renderChallengePills();
 }
 
+function showVerdict(res, previewUrl) {
+  const ok = res.status === "SUCCESSFUL";
+  liveness.phase = "DONE";
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  renderChallengePills();
+  dom.challengeTimer.textContent = ok ? "Verified" : res.status;
+  say(res.user_message, ok);
+  dom.verdictBox.hidden = false; dom.verdictBox.className = "verdict " + (ok ? "ok" : "warn");
+  dom.verdictTitle.textContent = `${res.status}: ${res.user_message}`;
+  const pad = res.passive_pad || res.details?.passive_pad;
+  const padTxt = pad ? ` | Live: ${((pad.live_score ?? pad.mean_live_score ?? 0) * 100).toFixed(1)}% (${pad.band})` : "";
+  dom.verdictSub.textContent = `Reason: ${res.reason_code}${padTxt} | Model: ${res.model_version}`;
+  if (previewUrl) { dom.verdictSelfie.src = previewUrl; dom.verdictSelfie.hidden = false; }
+  dom.verdictJson.textContent = JSON.stringify(res, null, 2);
+  dom.cancelLiveness.hidden = true; dom.startLiveness.disabled = false;
+}
+
 export async function beginLivenessSession(ensureCameraFn, hasTrackerFn) {
   dom.verdictBox.hidden = true;
   if (!appState.running) { await ensureCameraFn(); if (!appState.running) return; }
   if (!hasTrackerFn()) { setStatus("FaceLandmarker is still loading."); return; }
   dom.startLiveness.disabled = true;
-  dom.challengeHint.textContent = "Requesting 3 randomized challenges from server...";
+  liveness = {
+    sessionId: null, nonce: null, expiresAtMs: 0, challenges: [], phase: "NEUTRAL", pausedReason: null,
+    neutralStreak: 0, neutralCanvas: null, neutralBox: null, pitchOffset: 0,
+    stepIdx: 0, stepStartedAt: 0, stepTrace: [], stepPulsePhase: 0, stepHoldStreak: 0,
+    stepSawNeutral: false, stepPeakVal: null, stepPeakCanvas: null, stepPeakBox: null,
+    completedSteps: [], stepCanvases: [], stepBoxes: [], submitting: false,
+  };
+  dom.cancelLiveness.hidden = false;
+  dom.challengeTimer.textContent = "Capturing...";
+  renderChallengePills();
+  dom.challengeHint.textContent = "Look straight ahead with a clear face for automatic passive anti-spoofing check.";
+}
+
+export async function runInternalPassiveGate() {
+  if (!liveness || liveness.phase !== "PASSIVE_CHECK") return;
+  dom.challengeTimer.textContent = "Checking...";
+  dom.challengeProgress.style.width = "100%";
+  say("Checking liveness...", true);
   try {
-    const resp = await fetch("/api/liveness/session?num_challenges=3", { method: "POST" });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || resp.statusText);
-    liveness = {
-      sessionId: data.session_id, nonce: data.nonce,
-      expiresAtMs: Date.now() + (data.expires_in_sec || 60) * 1000,
-      challenges: data.challenges, phase: "NEUTRAL", pausedReason: null,
-      neutralStreak: 0, neutralCanvas: null, neutralBox: null, pitchOffset: 0,
-      stepIdx: 0, stepStartedAt: 0, stepTrace: [], stepPulsePhase: 0, stepHoldStreak: 0,
-      stepSawNeutral: false, stepPeakVal: null, stepPeakCanvas: null, stepPeakBox: null,
-      completedSteps: [], stepCanvases: [], stepBoxes: [], submitting: false,
-    };
-    dom.cancelLiveness.hidden = false;
-    renderChallengePills();
-    dom.challengeHint.textContent = "Step 0: Look straight ahead with a clear face to capture your baseline selfie.";
-    timerId = setInterval(() => {
-      if (!liveness || liveness.phase === "VERIFYING" || liveness.phase === "DONE") return;
-      const rem = Math.max(0, Math.ceil((liveness.expiresAtMs - Date.now()) / 1000));
-      dom.challengeTimer.textContent = `${rem}s left`;
-      if (rem <= 0) { say("Session expired. Press Start Liveness Check to retry.", false); resetLiveness("Session expired."); }
-    }, 250);
-  } catch (e) {
-    dom.startLiveness.disabled = false;
-    setStatus("Could not start session: " + e.message);
-  }
+    const { result, previewUrl } = await postPassiveGate(liveness.neutralCanvas, liveness.neutralBox);
+    if (result.status === "RECAPTURE") {
+      liveness.phase = "NEUTRAL"; liveness.neutralStreak = 0; liveness.neutralCanvas = null;
+      say(result.user_message, false);
+      dom.challengeHint.textContent = `${result.user_message} Hold still to recapture.`;
+      return;
+    }
+    if (result.status === "STEP_UP_REQUIRED" && result.step_up_session) {
+      const s = result.step_up_session;
+      Object.assign(liveness, { sessionId: s.session_id, nonce: s.nonce, challenges: s.challenges, expiresAtMs: Date.now() + (s.expires_in_sec || 60) * 1000, phase: "CHALLENGE", stepIdx: 0, stepStartedAt: performance.now() });
+      renderChallengePills();
+      setStatus(`Passive PAD inconclusive (${(result.passive_pad?.live_score * 100).toFixed(1)}%). Stepping up to 3 challenges.`);
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        if (!liveness || liveness.phase === "VERIFYING" || liveness.phase === "DONE") return;
+        const rem = Math.max(0, Math.ceil((liveness.expiresAtMs - Date.now()) / 1000));
+        dom.challengeTimer.textContent = `${rem}s left`;
+        if (rem <= 0) { say("Session expired. Press Start Liveness Check to retry.", false); resetLiveness("Session expired."); }
+      }, 250);
+      return;
+    }
+    showVerdict(result, previewUrl);
+  } catch (e) { say("Liveness check error: " + e.message, false); resetLiveness("Liveness check error."); }
 }
 
 export async function submitLivenessEvidence() {
@@ -115,27 +142,7 @@ export async function submitLivenessEvidence() {
   dom.challengeTimer.textContent = "Verifying..."; dom.challengeProgress.style.width = "100%";
   say("Verifying liveness on server...", true);
   try {
-    const neutralBlob = await canvasToBlob(liveness.neutralCanvas, 0.90);
-    const previewUrl = URL.createObjectURL(neutralBlob);
-    const stepBlobs = await Promise.all(liveness.stepCanvases.map(cv => canvasToBlob(cv, 0.88)));
-    const form = new FormData();
-    form.append("session_id", liveness.sessionId); form.append("nonce", liveness.nonce);
-    form.append("neutral_frame", neutralBlob, "neutral.jpg");
-    stepBlobs.forEach((b, i) => form.append("step_frames", b, `step_${i}.jpg`));
-    form.append("telemetry_json", JSON.stringify({ neutral_box: liveness.neutralBox, step_boxes: liveness.stepBoxes, steps: liveness.completedSteps }));
-
-    const resp = await fetch("/api/liveness/verify", { method: "POST", body: form });
-    const res = await resp.json();
-    if (!resp.ok) throw new Error(res.detail || resp.statusText);
-    const ok = res.status === "SUCCESSFUL";
-    liveness.phase = "DONE"; renderChallengePills();
-    dom.challengeTimer.textContent = ok ? "Verified" : res.status;
-    say(res.user_message, ok);
-    dom.verdictBox.hidden = false; dom.verdictBox.className = "verdict " + (ok ? "ok" : "warn");
-    dom.verdictTitle.textContent = `${res.status}: ${res.user_message}`;
-    dom.verdictSub.textContent = `Reason code: ${res.reason_code} | Model: ${res.model_version}`;
-    dom.verdictSelfie.src = previewUrl; dom.verdictSelfie.hidden = false;
-    dom.verdictJson.textContent = JSON.stringify(res, null, 2);
-    dom.cancelLiveness.hidden = true; dom.startLiveness.disabled = false;
+    const { result, previewUrl } = await postChallengeVerification(liveness);
+    showVerdict(result, previewUrl);
   } catch (e) { say("Verification error: " + e.message, false); resetLiveness("Verification error."); }
 }

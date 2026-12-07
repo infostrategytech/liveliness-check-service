@@ -64,7 +64,7 @@ def test_happy_path_and_cross_session_replay_blocked():
     ok = mgr.verify_submission(s1["session_id"], s1["nonce"], nf, sfs, tel)
     assert ok["status"] == "SUCCESSFUL" and ok["verified_selfie_sha256"]
 
-    # Verify replay attempts across sessions use the generic security response.
+
     s2 = mgr.create_session()
     c2 = [c["code"] for c in s2["challenges"]]
     tel2 = {"neutral_box": BOX, "step_boxes": [BOX] * 3, "steps": [{"code": c, "trace": _valid_trace(c)} for c in c2]}
@@ -88,12 +88,12 @@ def test_duplicate_frame_order_splice_and_expiry():
     res_ord = mgr.verify_submission(s_ord["session_id"], s_ord["nonce"], nf, sfs, tel_bad)
     assert res_ord["reason_code"] == "CHALLENGE_ORDER_MISMATCH" and res_ord["can_retry"] and res_ord["next_nonce"]
 
-    # Check that a lighting splice with a reused nonce is rejected.
+
     sfs_splice = [_frame(21, -18, bg=240), _frame(22, 18), _frame(23, 0, -14)]
     tel_ok = {"neutral_box": BOX, "step_boxes": [BOX] * 3, "steps": [{"code": c, "trace": _valid_trace(c)} for c in c_ord]}
     assert mgr.verify_submission(s_ord["session_id"], res_ord["next_nonce"], nf, sfs_splice, tel_ok)["reason_code"] == "LIGHTING_DISCONTINUITY"
 
-    # Verify expired sessions are rejected.
+
     mgr_exp = LivenessChallengeManager(num_challenges=3, session_ttl_sec=0)
     s_exp = mgr_exp.create_session()
     time.sleep(0.05)

@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
-from app.api.deps import get_occlusion_service
+from app.api.deps import get_occlusion_service, get_pad_service
 from app.core.config import settings
 from app.services.liveness_challenge import CHALLENGE_CATALOG
 
@@ -23,12 +23,15 @@ def _serve_file(path: Path, media_type: str) -> FileResponse:
 @router.get("/api/health")
 def health() -> dict:
     svc = get_occlusion_service()
+    pad = get_pad_service()
     return {
         "status": "ok",
         "app": settings.APP_NAME,
         "model": settings.OCCLUSION_FP32_MODEL_PATH.name,
         "model_version": svc.model_version,
         "unified_threshold": svc.threshold,
+        "passive_pad_ready": pad is not None,
+        "pad_model_version": pad.model_version if pad else None,
         "liveness_challenges_available": len(CHALLENGE_CATALOG),
         "local_landmarker_ready": settings.FACE_LANDMARKER_MODEL_PATH.is_file(),
     }

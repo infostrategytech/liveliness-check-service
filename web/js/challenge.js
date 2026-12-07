@@ -1,5 +1,3 @@
-// Advances each liveness step through baseline capture and trace ticks.
-
 import { dom, say } from "./state.js";
 import { positioningIssue } from "./tracker.js";
 import {
@@ -8,6 +6,7 @@ import {
   liveness,
   renderChallengePills,
   resetLiveness,
+  runInternalPassiveGate,
   setChallengePaused,
   snapshotVideo,
   submitLivenessEvidence,
@@ -16,7 +15,7 @@ import {
 export { beginLivenessSession, liveness, resetLiveness, setChallengePaused };
 
 export function advanceLiveness(metrics, nFaces, quality) {
-  if (!liveness || liveness.phase === "VERIFYING" || liveness.phase === "DONE") return;
+  if (!liveness || liveness.phase === "PASSIVE_CHECK" || liveness.phase === "VERIFYING" || liveness.phase === "DONE") return;
   const pitch = metrics.rawPitch - liveness.pitchOffset;
   dom.mYaw.textContent = `${metrics.yaw.toFixed(0)}°`;
   dom.mPitch.textContent = `${pitch.toFixed(0)}°`;
@@ -40,10 +39,8 @@ export function advanceLiveness(metrics, nFaces, quality) {
       liveness.pitchOffset = metrics.rawPitch;
       liveness.neutralCanvas = snapshotVideo();
       liveness.neutralBox = { x: metrics.box.originX, y: metrics.box.originY, width: metrics.box.width, height: metrics.box.height };
-      liveness.phase = "CHALLENGE";
-      liveness.stepIdx = 0;
-      liveness.stepStartedAt = performance.now();
-      renderChallengePills();
+      liveness.phase = "PASSIVE_CHECK";
+      runInternalPassiveGate();
     }
     return;
   }

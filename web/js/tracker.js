@@ -1,5 +1,3 @@
-// Loads MediaPipe models and exposes face pose and centering checks.
-
 import { FaceLandmarker, FaceDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
 import { appState, dom, setStatus } from "./state.js";
 
@@ -95,7 +93,6 @@ export function extractFaceMetrics(landmarks, blendshapes, width, height) {
   };
 }
 
-// Keeps the distance and centering guidance consistent across screen sizes.
 export function positioningIssue(box, frameW, frameH) {
   const widthRatio = box.width / Math.max(1, frameW);
   if (widthRatio < 0.20) return "Move closer.";

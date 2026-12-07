@@ -2,7 +2,6 @@
 
 set -euo pipefail
 
-# Run from the project directory regardless of the caller's location.
 cd "$(dirname "$0")"
 
 echo "Installing system dependencies..."
