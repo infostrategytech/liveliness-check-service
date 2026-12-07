@@ -10,7 +10,7 @@ from PIL import Image, ImageOps
 
 try:
     import cv2
-except ImportError:  # pragma: no cover - Pillow/NumPy fallback when cv2 is absent
+except ImportError:  
     cv2 = None
 
 
@@ -89,3 +89,13 @@ def load_rgb_image(source: ImageSource, bgr: bool = False) -> Image.Image:
 def rgb_to_luma(rgb_arr: np.ndarray) -> np.ndarray:
     arr = rgb_arr.astype(np.float32, copy=False)
     return 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+
+
+def decode_camera_frame(data: bytes, max_pixels: int = 4_000_000) -> Image.Image:
+    """Decode a single JPEG/PNG, respecting orientation and pixel limits."""
+    with Image.open(io.BytesIO(data)) as image:
+        if image.format not in ('JPEG', 'PNG') or getattr(image, 'n_frames', 1) != 1:
+            raise ValueError('Expected a single JPEG or PNG image')
+        if image.width * image.height > max_pixels:
+            raise ValueError('Image exceeds pixel limit')
+        return ImageOps.exif_transpose(image).convert('RGB')
