@@ -1,4 +1,5 @@
 import { dom, say } from "./state.js";
+import { encodeFrame } from "./liveness_api.js";
 import { positioningIssue } from "./tracker.js";
 import {
   beginLivenessSession,
@@ -54,14 +55,13 @@ export function advanceLiveness(metrics, nFaces, quality) {
   const isNeutral = (ch.metric === "yaw" || ch.metric === "pitch") ? Math.abs(val) <= ch.neutral_max : val <= ch.neutral_max;
   const isTarget = ch.direction === "negative" ? val <= -ch.threshold : val >= ch.threshold;
 
-  const betterPeak = liveness.stepPeakVal === null || (ch.direction === "negative" ? val < liveness.stepPeakVal : val > liveness.stepPeakVal);
-  if (isTarget && betterPeak) {
-    liveness.stepPeakVal = val;
-    liveness.stepPeakCanvas = snapshotVideo();
-    liveness.stepPeakBox = { x: metrics.box.originX, y: metrics.box.originY, width: metrics.box.width, height: metrics.box.height };
-  }
-
   const elapsedMs = Math.round(performance.now() - liveness.stepStartedAt);
+  // Capture neutral, movement and return frames for the server to assess.
+  const lastFrame = liveness.stepFrames[liveness.stepFrames.length - 1];
+  if (!lastFrame || elapsedMs - lastFrame.t_ms >= 110) {
+    liveness.stepFrames.push({ t_ms: elapsedMs, blob: encodeFrame(dom.video) });
+    if (liveness.stepFrames.length > 45) liveness.stepFrames.shift();
+  }
   const last = liveness.stepTrace[liveness.stepTrace.length - 1];
   if (last && (elapsedMs - last.t_ms) < 40 && !isTarget) return;
 
@@ -79,12 +79,16 @@ export function advanceLiveness(metrics, nFaces, quality) {
       liveness.stepHoldStreak = isTarget ? liveness.stepHoldStreak + 1 : 0;
       if (liveness.stepHoldStreak >= ch.hold_frames) liveness.stepPulsePhase = 2;
     } else { pct = 88; if (isNeutral && elapsedMs >= 260) done = true; }
+  } else if (liveness.awaitReturn) {
+    // Include the return to neutral before sending the challenge sample.
+    pct = 92;
+    if (isNeutral) done = true;
   } else {
     if (!liveness.stepSawNeutral) { pct = 10; if (isNeutral) liveness.stepSawNeutral = true; }
     else if (isTarget) {
       liveness.stepHoldStreak++;
-      pct = Math.min(100, 40 + (liveness.stepHoldStreak / ch.hold_frames) * 60);
-      if (liveness.stepHoldStreak >= ch.hold_frames && elapsedMs >= 280) done = true;
+      pct = Math.min(90, 40 + (liveness.stepHoldStreak / ch.hold_frames) * 50);
+      if (liveness.stepHoldStreak >= ch.hold_frames && elapsedMs >= 280) liveness.awaitReturn = true;
     } else {
       liveness.stepHoldStreak = 0;
       pct = Math.min(40, Math.max(10, ((ch.direction === "negative" ? -val : val) / ch.threshold) * 40));
@@ -92,17 +96,19 @@ export function advanceLiveness(metrics, nFaces, quality) {
   }
 
   dom.challengeProgress.style.width = `${pct.toFixed(0)}%`;
-  dom.challengeHint.textContent = `Step ${liveness.stepIdx + 1} of ${liveness.challenges.length}: ${ch.instruction}`;
-  say(`Step ${liveness.stepIdx + 1}/${liveness.challenges.length}: ${ch.instruction}`, true);
+  const prompt = liveness.awaitReturn ? "Good. Now look straight at the camera." : ch.instruction;
+  dom.challengeHint.textContent = `Step ${liveness.stepIdx + 1} of ${liveness.challenges.length}: ${prompt}`;
+  say(`Step ${liveness.stepIdx + 1}/${liveness.challenges.length}: ${prompt}`, true);
 
   if (done) {
     liveness.completedSteps.push({ code: ch.code, trace: liveness.stepTrace });
-    liveness.stepCanvases.push(liveness.stepPeakCanvas || snapshotVideo());
-    liveness.stepBoxes.push(liveness.stepPeakBox || { x: metrics.box.originX, y: metrics.box.originY, width: metrics.box.width, height: metrics.box.height });
+    liveness.stepFrames.push({ t_ms: elapsedMs + 1, blob: encodeFrame(dom.video) });
+    const group = liveness.stepFrames.slice(-45), t0 = group[0].t_ms;
+    liveness.frameGroups.push(group.map(f => ({ t_ms: f.t_ms - t0, blob: f.blob })));
     liveness.stepIdx++;
     if (liveness.stepIdx >= liveness.challenges.length) submitLivenessEvidence();
     else {
-      Object.assign(liveness, { stepStartedAt: performance.now(), stepTrace: [], stepPulsePhase: 0, stepHoldStreak: 0, stepSawNeutral: false, stepPeakVal: null, stepPeakCanvas: null, stepPeakBox: null });
+      Object.assign(liveness, { stepStartedAt: performance.now(), stepTrace: [], stepFrames: [], awaitReturn: false, stepPulsePhase: 0, stepHoldStreak: 0, stepSawNeutral: false });
       renderChallengePills();
     }
   }

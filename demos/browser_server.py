@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from app.core.config import settings
+from liveness_service.config.settings import settings
 
 ROOT = Path(__file__).resolve().parent / 'browser'
 

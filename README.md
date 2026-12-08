@@ -1,53 +1,99 @@
 # Liveness Check Service
 
-Modular FastAPI service and browser frontend for real-time facial capture guidance, glasses/occlusion detection, and server-verified active liveness challenges.
+In-house liveness check and 1:1 facial verification for iRecharge and Accelerate KYC. A FastAPI service on
+ONNX Runtime and MediaPipe, packaged as `liveness_service`, with model registry, evaluation, release gates and
+monitoring built in.
 
-## Architecture
+## Quick start (local, no Docker)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+liveness init-secrets             # writes .env, a signing key and a service API key
+liveness models fetch             # downloads public models; copy in-house models into models/
+liveness serve --reload           # http://127.0.0.1:8000  (API docs at /docs)
+pytest
+```
+
+## Project layout
 
 ```text
-liveliness-check-service/
-├── app/
-│   ├── main.py
-│   ├── core/config.py
-│   ├── schemas/liveness.py
-│   ├── api/
-│   ├── utils/
-│   └── services/
-│       ├── quality_assessment/metrics.py
-│       ├── face_assessment/occlusion.py
-│       └── liveness_challenge/
-├── web/                                    
-├── models/
-├── scripts/download_models.sh
-└── tests/
+configs/
+  models.yaml              model registry: file, version, sha256, source, licence, params
+  release_gates.yaml       thresholds a model must pass before it ships
+models/                    model binaries (gitignored) and the occlusion thresholds file
+src/liveness_service/
+  config/                  settings (env and .env) and logging
+  core/                    shared types, image decoding, face cropping, exceptions
+  registry/                ModelRegistry (resolve, verify, licence checks) and ModelFetcher (download, pin)
+  inference/               one class per model on shared bases (OnnxModel, MediaPipeModel)
+  pipelines/
+    frame_assessment/      FrameAssessor, OcclusionQualityGate, positioning, head pose
+    quality/               frame quality metrics
+    liveness/              PassiveLivenessPipeline, LivenessChallengeManager, integrity and trace checks
+    face_match/            FaceMatchPipeline: locate, align, quality-gate, embed, score, decide
+  storage/                 encrypted capture store (capture_ref)
+  security/                service-key auth, result signing (JWS), idempotency
+  monitoring/              Prometheus metrics, prediction log, DecisionRecorder, DriftMonitor
+  evaluation/              FaceMatchEvaluator, PadEvaluator, ReleaseGate, ReportWriter
+  api/                     ServiceContainer (composition root), dependencies, middleware, routers
+  main.py                  create_app()
+  cli.py                   the `liveness` command
+tests/
+  unit/                    pure logic with fakes, no model files
+  integration/             HTTP tests on the real app; real-model tests skip when models are missing
+web/                       browser demo
+demos/                     scripts that call a running server
 ```
 
-## Quick Start
+Layering runs one way: `api` → `pipelines` → `inference` → `registry`/`core`. Only `api/container.py` builds
+objects; every other class receives its collaborators, so tests swap in fakes by name
+(`ServiceContainer(settings, face_match=fake_pipeline)`).
 
-1. Download MediaPipe models (if not already in `models/`):
-   ```bash
-   bash scripts/download_models.sh
-   ```
-2. Place `occlusion_fp32.onnx`, `occlusion_int8.onnx`, and `thresholds.json` in `models/`.
-3. Install dependencies and start the API + live frontend:
-   ```bash
-   pip install -r requirements.txt
-   uvicorn app.main:app --reload --port 8000
-   ```
-4. Open `http://127.0.0.1:8000`.
+## API
 
-## API Endpoints
+| Endpoint | Caller | Purpose |
+| --- | --- | --- |
+| `POST /v1/liveness/captures` | Mobile app and web | The central liveness endpoint. `challenge_id: null` runs the passive check and returns the challenge session; a package with `challenge_id`, `challenge_nonce`, `challenge_evidence.groups` (frame timestamps per challenge) and `step_frames` (every frame of every group, in order) answers it. The server measures each movement from those frames itself; the session is bound to the KYC session and the neutral frame it was issued for. A verified capture returns `capture_ref`. Off unless `ENABLE_LOCAL_CAPTURE_API=true`. |
+| `GET /v1/liveness/challenges` | Mobile app and web | Challenge catalogue (instructions, metrics, thresholds). |
+| `POST /api/demo/liveness/guidance` | Dev tools only | Assesses one frame and runs the challenge state machine on a running trace, for live guidance. Off unless `ENABLE_DEMO_ENDPOINTS=true`; the server-guided page is at `/static/guided.html`. |
+| `POST /v1/face-match` | Backend (`X-Service-Key`) | Live capture vs BVN/NIN photo, signed result with typed reason code. |
+| `POST /api/analyze`, `/api/pad-frame` | Web demo | Single-frame diagnostics (not part of the liveness decision). |
+| `POST /api/demo/face-match` | Web demo | Face match playground on the same path as `/v1/face-match`. Only with `ENABLE_DEMO_ENDPOINTS=true`, never in production. |
+| `GET /api/health` | Ops | Always 200 while running; reports each component. |
+| `GET /api/ready` | Ops | 503 until every model-backed component can serve. |
+| `GET /metrics` | Prometheus | Decisions, latency, score distributions per model version. |
+| `GET /.well-known/jwks.json` | Backend | Public key for verifying signed results. |
+| `GET /v1/models` | Ops | Model inventory: versions, licences, pinned, present. |
 
-- `GET /api/health` — Service health, model version, and unified threshold
-- `GET /config.json` — Runtime MediaPipe confidence and FPS config for clients
-- `POST /api/analyze` — Single-frame quality gating and occlusion classification
-- `POST /api/liveness/passive` — Passive-first anti-spoofing gate (passes genuine, rejects spoof, or issues 3-step challenge when inconclusive)
-- `GET /api/liveness/challenges` — Predefined challenge catalog
-- `POST /api/liveness/session` — Issues a one-time session with 3 random challenges & single-use nonce
-- `POST /api/liveness/verify` — Authoritatively verifies neutral selfie, 3 challenge frames, traces & anti-replay
+## MLOps lifecycle
 
-## Running Tests
+1. **Register.** Every model is declared in `configs/models.yaml`. The service loads models only through the
+   registry. In production it refuses a model that is unpinned, has a checksum mismatch or is not cleared for
+   commercial use.
+2. **Fetch and pin.** `liveness models fetch` downloads missing files; `liveness models pin --only <key>`
+   writes the checksum after a deliberate change; `liveness models verify` is the CI check. In-house models
+   (the occlusion classifier) come from `$MODEL_STORE_URL/<key>/<version>/<file>`.
+3. **Evaluate** on the frozen local test set:
+   `liveness evaluate face-match --pairs pairs.csv --data-root data/eval` and
+   `liveness evaluate pad --samples samples.csv --data-root data/pad`. Reports (JSON, Markdown, scores) land in
+   `artifacts/eval/<task>/<model_version>/<timestamp>/` with the git commit. Add `--mlflow` to track runs.
+4. **Gate.** `liveness gates <report.json>` checks `configs/release_gates.yaml` and exits non-zero on a miss.
+5. **Threshold.** The face match report's `recommended_threshold` goes to the Backend as a new
+   `threshold_version`. The service never holds a match threshold; the Backend sends it on every call.
+6. **Shadow, then roll out** per product behind a feature flag, comparing outcomes from the prediction log.
+7. **Monitor.** `/metrics` for dashboards and alerts; `artifacts/predictions/decisions.jsonl` records every
+   decision without images or embeddings; `liveness drift --task face_match` (or `liveness`) alerts when the
+   score distribution shifts (PSI ≥ 0.25). Run it daily.
+8. **Recalibrate** when drift, a new device mix or a new ID provider shows up: steps 3 to 6 again.
 
-```bash
-python -m pytest -v
-```
+Biometric data never goes into git. Version evaluation sets with DVC on the team bucket
+(`pip install -e ".[mlops]"`).
+
+## Still to do before production
+
+- Commercially licensed face embedding model (the registered baseline is research-only).
+- Redis-backed session, nonce and idempotency stores for more than one worker.
+- Object-store capture adapter agreed with the Backend; session-token auth on `/v1/liveness/captures`.
+- Threshold calibration of PAD and face match on consented local data.

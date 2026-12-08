@@ -1,4 +1,5 @@
 import { appState, dom, say, setStatus } from "./state.js";
+import { setLiveCapture } from "./face_match.js";
 import { postChallengeVerification, postPassiveGate } from "./liveness_api.js";
 import { padState } from "./passive.js";
 
@@ -61,6 +62,8 @@ export function setChallengePaused(reason) {
   liveness.pausedReason = reason;
   if (reason) {
     liveness.stepHoldStreak = 0;
+    liveness.stepFrames = []; liveness.stepStartedAt = performance.now(); liveness.awaitReturn = false;
+    liveness.stepSawNeutral = false;
     if (liveness.stepPulsePhase === 1) liveness.stepPulsePhase = 0;
     dom.challengeProgress.style.width = "0%";
     say(`Challenge paused: ${reason}`, false);
@@ -83,6 +86,7 @@ function showVerdict(res, previewUrl) {
   dom.verdictSub.textContent = `Reason: ${res.reason_code}${padTxt} | Model: ${res.model_version}`;
   if (previewUrl) { dom.verdictSelfie.src = previewUrl; dom.verdictSelfie.hidden = false; }
   dom.verdictJson.textContent = JSON.stringify(res, null, 2);
+  if (ok) setLiveCapture(res, previewUrl);
   dom.cancelLiveness.hidden = true; dom.startLiveness.disabled = false;
 }
 
@@ -95,8 +99,8 @@ export async function beginLivenessSession(ensureCameraFn, hasTrackerFn) {
     sessionId: null, nonce: null, expiresAtMs: 0, challenges: [], phase: "NEUTRAL", pausedReason: null,
     neutralStreak: 0, neutralCanvas: null, neutralBox: null, pitchOffset: 0,
     stepIdx: 0, stepStartedAt: 0, stepTrace: [], stepPulsePhase: 0, stepHoldStreak: 0,
-    stepSawNeutral: false, stepPeakVal: null, stepPeakCanvas: null, stepPeakBox: null,
-    completedSteps: [], stepCanvases: [], stepBoxes: [], submitting: false,
+    stepSawNeutral: false,
+    completedSteps: [], stepFrames: [], frameGroups: [], neutralBlob: null, awaitReturn: false, submitting: false,
   };
   dom.cancelLiveness.hidden = false;
   dom.challengeTimer.textContent = "Capturing...";
@@ -110,7 +114,8 @@ export async function runInternalPassiveGate() {
   dom.challengeProgress.style.width = "100%";
   say("Checking liveness...", true);
   try {
-    const { result, previewUrl } = await postPassiveGate(liveness.neutralCanvas, liveness.neutralBox);
+    const { result, previewUrl, blob } = await postPassiveGate(liveness.neutralCanvas, liveness.neutralBox);
+    liveness.neutralBlob = blob;
     if (result.status === "RECAPTURE") {
       liveness.phase = "NEUTRAL"; liveness.neutralStreak = 0; liveness.neutralCanvas = null;
       say(result.user_message, false);
@@ -121,7 +126,7 @@ export async function runInternalPassiveGate() {
       const s = result.step_up_session;
       Object.assign(liveness, { sessionId: s.session_id, nonce: s.nonce, challenges: s.challenges, expiresAtMs: Date.now() + (s.expires_in_sec || 60) * 1000, phase: "CHALLENGE", stepIdx: 0, stepStartedAt: performance.now() });
       renderChallengePills();
-      setStatus(`Passive PAD inconclusive (${(result.passive_pad?.live_score * 100).toFixed(1)}%). Stepping up to 3 challenges.`);
+      setStatus(result.reason_code !== "PAD_INCONCLUSIVE" ? `Passive PAD passed (${(result.passive_pad?.live_score * 100).toFixed(1)}%). Now 3 active challenges.` : `Passive PAD inconclusive (${(result.passive_pad?.live_score * 100).toFixed(1)}%). Stepping up to 3 challenges.`);
       if (timerId) clearInterval(timerId);
       timerId = setInterval(() => {
         if (!liveness || liveness.phase === "VERIFYING" || liveness.phase === "DONE") return;
