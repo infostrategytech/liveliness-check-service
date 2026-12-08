@@ -38,8 +38,9 @@ def test_hash_mismatch(setup):
     assert post(setup, frame_sha256=['bad']).status_code == 400
     setup[2].analyze.assert_not_called()
 
-def test_active_pending(setup):
-    assert post(setup, challenge_id='challenge').status_code == 501
+def test_unknown_active_session(setup):
+    setup[5].store.capture_challenges.return_value = None
+    assert post(setup, challenge_id='challenge').status_code == 400
 
 def test_no_face_stops_pipeline(setup):
     setup[2].analyze.return_value = {'status':'RECAPTURE','reason_code':'NO_FACE','instruction':'Show your face'}

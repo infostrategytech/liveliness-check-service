@@ -3,7 +3,7 @@ from threading import Lock
 
 import numpy as np
 
-from app.services.face_positioning.positioning import assess_position
+from app.services.face_positioning.positioning import assess_position, positioning_metrics
 from app.services.quality_assessment.assessor import assess_quality
 from app.services.head_pose.estimator import estimate_pose
 
@@ -60,7 +60,8 @@ class FaceAssessmentService:
             face = faces[0]
             result['face'] = asdict(face)
             position = assess_position(face.box, image.width, image.height)
-            result['positioning'] = {'suitable': position == 'OK', 'reason_code': position}
+            result['positioning'] = {'suitable': position == 'OK', 'reason_code': position,
+                                     **positioning_metrics(face.box, image.width, image.height)}
             if position != 'OK':
                 return fail(position)
             result['quality'] = assess_quality(image, face.box)

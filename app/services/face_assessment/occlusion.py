@@ -5,7 +5,6 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Tuple, Union
-
 import onnxruntime as ort
 
 from app.schemas.liveness import FaceBox, QualityConfig, QualityReport

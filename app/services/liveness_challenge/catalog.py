@@ -85,6 +85,10 @@ CHALLENGE_CATALOG: Dict[str, Dict[str, Any]] = {
 def pick_random_challenges(count: int = 3, rng: secrets.SystemRandom | None = None) -> List[str]:
     sys_rng = rng or secrets.SystemRandom()
     bounded = max(1, min(count, len(CHALLENGE_CATALOG)))
+    if bounded == 3:
+        selected = ["TURN_LEFT", "TURN_RIGHT", sys_rng.choice(("NOD_UP", *EXPRESSION_CHALLENGES))]
+        sys_rng.shuffle(selected)
+        return selected
     selected: List[str] = []
 
     if bounded >= 2:

@@ -21,6 +21,7 @@ from app.services.liveness_challenge.integrity import (
 from app.services.liveness_challenge.occlusion_gate import check_session_occlusions
 from app.services.liveness_challenge.session_store import SessionStore, build_liveness_result
 from app.services.liveness_challenge.trace_verifier import evaluate_step_trace
+from app.services.liveness_challenge.state_machine import evaluate_capture_trace
 from app.utils.face_crop import crop_face_square_padded
 from app.utils.image_processing import load_rgb_image
 
@@ -34,8 +35,8 @@ class LivenessChallengeManager:
             max_attempts=max_attempts,
         )
 
-    def create_session(self, num_challenges: Optional[int] = None) -> Dict[str, Any]:
-        return self.store.create(num_challenges=num_challenges)
+    def create_session(self, num_challenges: Optional[int] = None, *, local_smile_only: bool = False) -> Dict[str, Any]:
+        return self.store.create(num_challenges=num_challenges, local_smile_only=local_smile_only)
 
     def verify_submission(
         self,
@@ -46,6 +47,7 @@ class LivenessChallengeManager:
         telemetry: Dict[str, Any],
         occlusion_service: Optional[OcclusionONNXService] = None,
         pad_service: Optional[PassivePADService] = None,
+        server_derived: bool = False,
     ) -> Dict[str, Any]:
         mver = occlusion_service.model_version if occlusion_service else "liveness_v1.0.0"
         sess, early_err = self.store.consume_attempt(session_id, nonce, mver)
@@ -96,7 +98,7 @@ class LivenessChallengeManager:
         for idx, (code, item) in enumerate(zip(expected, submitted)):
             if not isinstance(item, dict) or item.get("code") != code:
                 return self.store.reject(sess, "CHALLENGE_ORDER_MISMATCH", GENERIC_SECURITY_MESSAGE, True, {"step_index": idx, "expected": code}, mver)
-            ok, reason, meta = evaluate_step_trace(code, item.get("trace", []))
+            ok, reason, meta = (evaluate_capture_trace if server_derived else evaluate_step_trace)(code, item.get("trace", []))
             if not ok:
                 is_sec = reason in ("INVALID_TIMESTAMPS", "CHALLENGE_TOO_FAST", "MULTIPLE_FACES_DURING_CHALLENGE")
                 msg = f"Could not confirm '{CHALLENGE_CATALOG[code]['short_label']}'. Please follow each prompt clearly."
