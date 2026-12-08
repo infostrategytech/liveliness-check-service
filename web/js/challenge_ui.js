@@ -1,7 +1,7 @@
 import { appState, dom, say, setStatus } from "./state.js";
 import { setLiveCapture } from "./face_match.js";
-import { postChallengeVerification, postPassiveGate } from "./liveness_api.js";
-import { padState } from "./passive.js";
+import { postChallengeVerification, postPassiveGate, newKycSessionId } from "./liveness_api.js";
+import { padState, applyPadResult, clearPadBar } from "./passive.js";
 
 const RELAXED_OTHER = new Set(["OPEN_MOUTH", "TURN_LEFT", "TURN_RIGHT", "NOD_UP"]);
 
@@ -91,11 +91,20 @@ function showVerdict(res, previewUrl) {
 }
 
 export async function beginLivenessSession(ensureCameraFn, hasTrackerFn) {
+  if (liveness && liveness.phase !== "DONE") return;
   dom.verdictBox.hidden = true;
   if (!appState.running) { await ensureCameraFn(); if (!appState.running) return; }
   if (!hasTrackerFn()) { setStatus("FaceLandmarker is still loading."); return; }
+  resetLiveness();
+  clearPadBar();
+  dom.verdictSelfie.hidden = true;
+  dom.verdictSelfie.removeAttribute("src");
+  dom.verdictJson.textContent = "";
+  dom.verdictTitle.textContent = "";
+  dom.verdictSub.textContent = "";
   dom.startLiveness.disabled = true;
   liveness = {
+    kycSessionId: newKycSessionId(),
     sessionId: null, nonce: null, expiresAtMs: 0, challenges: [], phase: "NEUTRAL", pausedReason: null,
     neutralStreak: 0, neutralCanvas: null, neutralBox: null, pitchOffset: 0,
     stepIdx: 0, stepStartedAt: 0, stepTrace: [], stepPulsePhase: 0, stepHoldStreak: 0,
@@ -113,16 +122,21 @@ export async function runInternalPassiveGate() {
   dom.challengeTimer.textContent = "Checking...";
   dom.challengeProgress.style.width = "100%";
   say("Checking liveness...", true);
+  const attempt = liveness;
   try {
-    const { result, previewUrl, blob } = await postPassiveGate(liveness.neutralCanvas, liveness.neutralBox);
+    const { result, previewUrl, blob } = await postPassiveGate(attempt.neutralCanvas, attempt.kycSessionId);
+    if (liveness !== attempt) { URL.revokeObjectURL(previewUrl); return; }
+    if (result.passive_pad) applyPadResult(result.passive_pad);
     liveness.neutralBlob = blob;
     if (result.status === "RECAPTURE") {
+      URL.revokeObjectURL(previewUrl);
       liveness.phase = "NEUTRAL"; liveness.neutralStreak = 0; liveness.neutralCanvas = null;
       say(result.user_message, false);
       dom.challengeHint.textContent = `${result.user_message} Hold still to recapture.`;
       return;
     }
     if (result.status === "STEP_UP_REQUIRED" && result.step_up_session) {
+      URL.revokeObjectURL(previewUrl);
       const s = result.step_up_session;
       Object.assign(liveness, { sessionId: s.session_id, nonce: s.nonce, challenges: s.challenges, expiresAtMs: Date.now() + (s.expires_in_sec || 60) * 1000, phase: "CHALLENGE", stepIdx: 0, stepStartedAt: performance.now() });
       renderChallengePills();
@@ -137,7 +151,7 @@ export async function runInternalPassiveGate() {
       return;
     }
     showVerdict(result, previewUrl);
-  } catch (e) { say("Liveness check error: " + e.message, false); resetLiveness("Liveness check error."); }
+  } catch (e) { if (liveness !== attempt) return; say("Liveness check error: " + e.message, false); resetLiveness("Liveness check error."); }
 }
 
 export async function submitLivenessEvidence() {
@@ -146,8 +160,10 @@ export async function submitLivenessEvidence() {
   if (timerId) { clearInterval(timerId); timerId = null; }
   dom.challengeTimer.textContent = "Verifying..."; dom.challengeProgress.style.width = "100%";
   say("Verifying liveness on server...", true);
+  const attempt = liveness;
   try {
-    const { result, previewUrl } = await postChallengeVerification(liveness);
+    const { result, previewUrl } = await postChallengeVerification(attempt);
+    if (liveness !== attempt) { URL.revokeObjectURL(previewUrl); return; }
     showVerdict(result, previewUrl);
-  } catch (e) { say("Verification error: " + e.message, false); resetLiveness("Verification error."); }
+  } catch (e) { if (liveness !== attempt) return; say("Verification error: " + e.message, false); resetLiveness("Verification error."); }
 }

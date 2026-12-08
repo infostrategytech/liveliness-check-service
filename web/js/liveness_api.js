@@ -1,5 +1,5 @@
 // Mobile and web liveness requests use POST /v1/liveness/captures.
-import { applyPadResult } from "./passive.js";
+
 
 const CAPTURES_URL = "/v1/liveness/captures";
 const toBlob = (cv, q = 0.88) => new Promise(r => cv.toBlob(r, "image/jpeg", q));
@@ -9,10 +9,10 @@ async function sha256Hex(blob) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-// One KYC session per page load, as the Backend would issue it.
-const kycSessionId = "web_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+// One KYC session per verification attempt, shared by passive and final requests.
+export const newKycSessionId = () => crypto.randomUUID();
 
-function captureMetadata(hashes, extra = {}) {
+function captureMetadata(hashes, kycSessionId, extra = {}) {
   return {
     package_id: crypto.randomUUID(),
     kyc_session_id: kycSessionId,
@@ -51,11 +51,11 @@ export function encodeFrame(video, maxSide = 1280) {
 
 /** Passive stage: neutral selfie only. Returns STEP_UP_REQUIRED with the challenge session, or a final verdict.
  *  The blob is kept: the challenge session is bound to this exact neutral frame. */
-export async function postPassiveGate(neutralCanvas) {
+export async function postPassiveGate(neutralCanvas, kycSessionId) {
   const blob = await toBlob(neutralCanvas, 0.90);
   const previewUrl = URL.createObjectURL(blob);
-  const result = await postCapture(captureMetadata([await sha256Hex(blob)]), blob);
-  if (result.passive_pad) applyPadResult(result.passive_pad);
+  const result = await postCapture(captureMetadata([await sha256Hex(blob)], kycSessionId), blob);
+
   return { result, previewUrl, blob };
 }
 
@@ -67,7 +67,7 @@ export async function postChallengeVerification(liveness) {
   const groups = liveness.frameGroups.map(g => g.map(f => f.t_ms));
   const frames = await Promise.all(liveness.frameGroups.flat().map(f => f.blob));
   const hashes = await Promise.all([neutralBlob, ...frames].map(sha256Hex));
-  const metadata = captureMetadata(hashes, {
+  const metadata = captureMetadata(hashes, liveness.kycSessionId, {
     challenge_id: liveness.sessionId,
     challenge_nonce: liveness.nonce,
     challenge_evidence: { groups },
