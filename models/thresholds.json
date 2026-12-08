@@ -16,131 +16,131 @@
     "max_fpr": 0.05,
     "val_metrics_at_unified_threshold": {
       "glasses": {
-        "roc_auc": 0.9967,
+        "roc_auc": 0.9964,
         "roc_auc_95ci": [
-          0.995,
-          0.9981
+          0.9947,
+          0.9979
         ],
-        "pr_auc": 0.994,
-        "brier_score": 0.0138,
-        "tpr_recall": 0.9846,
+        "pr_auc": 0.9934,
+        "brier_score": 0.0151,
+        "tpr_recall": 0.981,
         "tpr_95ci": [
-          0.978,
-          0.9905
+          0.9738,
+          0.9875
         ],
-        "fpr": 0.0158,
+        "fpr": 0.0177,
         "fpr_95ci": [
-          0.0112,
-          0.0205
+          0.0129,
+          0.0228
         ],
-        "precision": 0.9711,
-        "f1": 0.9778,
+        "precision": 0.9675,
+        "f1": 0.9742,
         "roc_operating_points": {
           "selected_rule": "youden_j",
-          "raw_optimal_threshold": 0.376,
-          "temperature": 1.1752,
+          "raw_optimal_threshold": 0.5712,
+          "temperature": 1.2639,
           "youden_j": {
-            "threshold": 0.376,
-            "tpr": 0.9846,
-            "fpr": 0.0158,
-            "J": 0.9689
+            "threshold": 0.5712,
+            "tpr": 0.981,
+            "fpr": 0.0177,
+            "J": 0.9632
           },
           "eer": {
-            "threshold": 0.376,
-            "tpr": 0.9846,
-            "fpr": 0.0158,
-            "eer": 0.0156
+            "threshold": 0.4759,
+            "tpr": 0.981,
+            "fpr": 0.0201,
+            "eer": 0.0196
           },
           "max_fpr": {
-            "threshold": 0.1134,
-            "tpr": 0.9912,
-            "fpr": 0.0304
+            "threshold": 0.1998,
+            "tpr": 0.9898,
+            "fpr": 0.0331
           }
         }
       },
       "covered_lower_face": {
-        "roc_auc": 0.9995,
+        "roc_auc": 0.9994,
         "roc_auc_95ci": [
-          0.9992,
+          0.999,
           0.9997
         ],
-        "pr_auc": 0.9989,
-        "brier_score": 0.0062,
-        "tpr_recall": 0.9907,
+        "pr_auc": 0.9985,
+        "brier_score": 0.0069,
+        "tpr_recall": 0.9918,
         "tpr_95ci": [
-          0.986,
-          0.9949
+          0.9876,
+          0.9957
         ],
-        "fpr": 0.0065,
+        "fpr": 0.0081,
         "fpr_95ci": [
-          0.0041,
-          0.0091
+          0.0055,
+          0.0111
         ],
-        "precision": 0.9854,
-        "f1": 0.988,
+        "precision": 0.9817,
+        "f1": 0.9867,
         "roc_operating_points": {
           "selected_rule": "youden_j",
-          "raw_optimal_threshold": 0.3721,
-          "temperature": 1.5364,
+          "raw_optimal_threshold": 0.2887,
+          "temperature": 1.326,
           "youden_j": {
-            "threshold": 0.3721,
-            "tpr": 0.9913,
-            "fpr": 0.0065,
-            "J": 0.9848
+            "threshold": 0.2887,
+            "tpr": 0.9918,
+            "fpr": 0.0081,
+            "J": 0.9837
           },
           "eer": {
-            "threshold": 0.2124,
+            "threshold": 0.2887,
             "tpr": 0.9918,
             "fpr": 0.0081,
             "eer": 0.0082
           },
           "max_fpr": {
-            "threshold": 0.0253,
-            "tpr": 0.9962,
-            "fpr": 0.0237
+            "threshold": 0.0401,
+            "tpr": 0.9984,
+            "fpr": 0.0206
           }
         }
       },
       "other_occlusion": {
-        "roc_auc": 0.995,
+        "roc_auc": 0.9941,
         "roc_auc_95ci": [
-          0.9927,
-          0.9972
+          0.9914,
+          0.9963
         ],
-        "pr_auc": 0.9734,
-        "brier_score": 0.0281,
-        "tpr_recall": 0.9763,
+        "pr_auc": 0.9715,
+        "brier_score": 0.0303,
+        "tpr_recall": 0.9729,
         "tpr_95ci": [
-          0.958,
-          0.9929
+          0.9525,
+          0.99
         ],
-        "fpr": 0.041,
+        "fpr": 0.0444,
         "fpr_95ci": [
-          0.0314,
-          0.0505
+          0.0341,
+          0.0549
         ],
-        "precision": 0.8252,
-        "f1": 0.8944,
+        "precision": 0.813,
+        "f1": 0.8858,
         "roc_operating_points": {
           "selected_rule": "youden_j",
-          "raw_optimal_threshold": 0.1238,
-          "temperature": 1.8156,
+          "raw_optimal_threshold": 0.3289,
+          "temperature": 1.8687,
           "youden_j": {
-            "threshold": 0.1238,
+            "threshold": 0.3289,
             "tpr": 0.9763,
-            "fpr": 0.041,
-            "J": 0.9353
+            "fpr": 0.0444,
+            "J": 0.9319
           },
           "eer": {
-            "threshold": 0.211,
-            "tpr": 0.9695,
-            "fpr": 0.0343,
-            "eer": 0.0324
+            "threshold": 0.5402,
+            "tpr": 0.9627,
+            "fpr": 0.0349,
+            "eer": 0.0361
           },
           "max_fpr": {
-            "threshold": 0.1238,
+            "threshold": 0.3289,
             "tpr": 0.9763,
-            "fpr": 0.041
+            "fpr": 0.0444
           }
         }
       }

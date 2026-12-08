@@ -3,13 +3,19 @@ venv/
 .venv/
 .venv.*/
 
+# Packaging
+*.egg-info/
+build/
+dist/
+
 # Python cache
 __pycache__/
 *.pyc
 *.pyo
 
-# Environment variables
+# Environment variables and local secrets
 .env
+secrets/
 .env.*
 !.env.example
 
@@ -30,6 +36,7 @@ models/*.onnx
 notebooks/
 training/
 artifacts/
+scripts/
 docs/
 uv.lock
 

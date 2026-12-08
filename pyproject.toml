@@ -1,6 +1,49 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liveness-service"
+version = "0.2.0"
+description = "In-house liveness check and facial verification service (AI track)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110,<1",
+    "uvicorn[standard]>=0.27,<1",
+    "python-multipart>=0.0.9",
+    "pydantic>=2",
+    "pydantic-settings>=2",
+    "mediapipe>=0.10.14",
+    "onnxruntime>=1.17",
+    "opencv-contrib-python>=4.9",
+    "numpy>=1.24",
+    "pillow>=10",
+    "pyyaml>=6",
+    "pyjwt[crypto]>=2.8",
+    "cryptography>=42",
+    "prometheus-client>=0.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov", "httpx", "ruff"]
+mlops = ["mlflow>=2.12", "dvc[s3]>=3.50", "matplotlib"]
+
+[project.scripts]
+liveness = "liveness_service.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+addopts = "-q"
 
 [tool.ruff]
 line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+ignore = ["B008"]  # FastAPI Depends/File/Form defaults
