@@ -1,11 +1,42 @@
 import { $, appState, applyThresholds, clearBars, dom, loadRuntimeConfigAndThresholds, resetOcclusionFlags, say, setStatus, updateFlags } from "./state.js";
-import { activeDelegate, closeDetectors, drawOverlay, extractFaceMetrics, imageDetector, loadDetectors, positioningIssue, videoLandmarker } from "./tracker.js";
+import { activeDelegate, closeDetectors, extractFaceMetrics, imageDetector, loadDetectors, nextTimestamp, noteDetection, positioningIssue, videoLandmarker } from "./tracker.js";
+import { attachStream, openCamera, populateCameraPicker, rememberCamera } from "./camera.js";
+import { drawGuide } from "./guide.js";
 import { analyzeWithBackend, assessBrowserQuality, checkBackendHealth, drawFaceCrop, loadBrowserModel, onnxSession, toTensor } from "./occlusion.js";
 import { advanceLiveness, beginLivenessSession, liveness, resetLiveness, setChallengePaused } from "./challenge.js";
 import { clearPadBar, padState, pollLivePad } from "./passive.js";
 
+const ARROWS = { TURN_LEFT: "left", TURN_RIGHT: "right", NOD_UP: "up" };
+let lastMetrics = null, lastFaces = 0;
+
+/** What the oval should show right now: colour from the current guidance, progress, and a direction arrow. */
+function guideState(metrics, nFaces) {
+  const L = liveness;
+  const progress = L && L.phase !== "DONE" ? (parseFloat(dom.challengeProgress.style.width) || 0) / 100 : 0;
+  if (L?.phase === "DONE") return { tone: L.verdictOk ? "ok" : "bad", progress: 1 };
+  if (L?.phase === "PASSIVE_CHECK" || L?.phase === "VERIFYING") return { tone: "ok", busy: true };
+  if (nFaces > 1) return { tone: "bad", progress: 0 };
+  if (!metrics) return { tone: L ? "warn" : "idle", progress: 0 };
+  if (L?.phase === "CHALLENGE") {
+    const ch = L.challenges[L.stepIdx];
+    const arrow = L.pausedReason || L.awaitReturn ? null : ARROWS[ch?.code] || null;
+    return { tone: L.pausedReason ? "warn" : "ok", progress, arrow };
+  }
+  return { tone: appState.guideOk ? "ok" : "warn", progress };
+}
+
+/** Size the camera box to the camera's own shape (portrait phones, 16:9 and 4:3 webcams) so nothing is cropped
+ *  and the oval is always fully visible, capped to the screen height. */
+function fitStage() {
+  const vw = dom.video.videoWidth, vh = dom.video.videoHeight;
+  if (!vw || !vh) return;
+  dom.stage.style.aspectRatio = `${vw} / ${vh}`;
+  dom.stage.style.width = `min(100%, calc(72vh * ${(vw / vh).toFixed(4)}))`;
+  dom.stage.style.marginInline = "auto";
+}
+
 let stream = null, rafId = null, generation = 0, lastVideoTime = -1, latestBox = null, logCount = 0;
-let lastBackendAt = 0, lastQualityAt = 0, latencyEma = null, fpsEma = null, lastFrameAt = performance.now();
+let lastBackendAt = 0, lastQualityAt = 0, lastOccAt = 0, occBusy = false, latencyEma = null, fpsEma = null, lastFrameAt = performance.now();
 
 function updateIdleBanner(metrics, nFaces, quality) {
   const posMsg = positioningIssue(metrics.box, dom.video.videoWidth, dom.video.videoHeight), f = appState.flags, qf = quality?.flags || [];
@@ -30,8 +61,10 @@ async function loop(token) {
 
     let metrics = null, nFaces = 0;
     if (videoLandmarker) {
-      const res = videoLandmarker.detectForVideo(dom.video, now);
+      let res = { faceLandmarks: [] };
+      try { res = videoLandmarker.detectForVideo(dom.video, nextTimestamp(now)); } catch { /* skip this frame */ }
       nFaces = res.faceLandmarks ? res.faceLandmarks.length : 0;
+      noteDetection(nFaces);
       let bestArea = -1;
       (res.faceLandmarks || []).forEach((lms, i) => {
         const m = extractFaceMetrics(lms, res.faceBlendshapes?.[i], w, h);
@@ -40,8 +73,7 @@ async function loop(token) {
       });
     }
 
-    const occluded = Boolean(padState.spoofFlag || appState.flags.glasses?.flag || appState.flags.covered_lower_face?.flag || appState.flags.other_occlusion?.flag);
-    drawOverlay(metrics, nFaces, occluded, Boolean(liveness?.pausedReason), +dom.margin.value);
+    lastMetrics = metrics; lastFaces = nFaces;
 
     if (!metrics) {
       latestBox = null; resetOcclusionFlags(); clearBars(); clearPadBar(); appState.lastQuality = null;
@@ -49,26 +81,36 @@ async function loop(token) {
       else { if (liveness?.phase === "NEUTRAL") liveness.neutralStreak = 0; say("Position your face within the frame.", false); }
     } else {
       latestBox = metrics.box;
-      const cropData = drawFaceCrop(dom.video, metrics.box, +dom.margin.value);
+      // The 112 px crop feeds occlusion and quality only, so build it only when one of them runs this frame.
+      const needCrop = !appState.lastQuality || now - lastQualityAt >= 400 || (onnxSession && now - lastOccAt >= 150);
+      const cropData = needCrop ? drawFaceCrop(dom.video, metrics.box, +dom.margin.value) : null;
       if (!liveness || liveness.phase === "DONE") {
         dom.mYaw.textContent = `${metrics.yaw.toFixed(0)}°`; dom.mPitch.textContent = `${metrics.rawPitch.toFixed(0)}°`;
         dom.mSmile.textContent = `${(metrics.smile * 100).toFixed(0)}%`; dom.mBlink.textContent = `${(metrics.blink * 100).toFixed(0)}%`;
         dom.mJaw.textContent = `${(metrics.jaw_open * 100).toFixed(0)}%`;
       }
       const inChallenge = Boolean(liveness && liveness.phase !== "DONE");
+      // Quality guidance runs in the browser in every mode, so it works even if the ONNX model cannot load.
+      if (cropData && (!appState.lastQuality || now - lastQualityAt >= 400)) {
+        appState.lastQuality = assessBrowserQuality(dom.video, cropData, metrics.box);
+        lastQualityAt = now;
+      }
       if (dom.inferenceMode.value === "backend") {
         if (now - lastBackendAt >= 260) { lastBackendAt = now; analyzeWithBackend(dom.video, metrics.box, nFaces, inChallenge); }
       } else if (onnxSession) {
-        const t0 = performance.now();
-        const out = await onnxSession.run({ face: toTensor(cropData) });
-        const dt = performance.now() - t0;
-        latencyEma = latencyEma === null ? dt : 0.9 * latencyEma + 0.1 * dt;
-        updateFlags(out[Object.keys(out)[0]].data);
-        if (!appState.lastQuality || now - lastQualityAt >= 400) {
-          appState.lastQuality = assessBrowserQuality(dom.video, cropData, metrics.box);
-          lastQualityAt = now;
+        // Occlusion every ~150 ms, not every frame: on phones a per-frame run starves the tracker and the
+        // challenge hold timing.
+        // Not awaited: the tracker keeps running at camera rate while the model works.
+        if (cropData && !occBusy && now - lastOccAt >= 150) {
+          lastOccAt = now; occBusy = true;
+          const t0 = performance.now();
+          onnxSession.run({ face: toTensor(cropData) }).then(out => {
+            const dt = performance.now() - t0;
+            latencyEma = latencyEma === null ? dt : 0.9 * latencyEma + 0.1 * dt;
+            if (token === generation) updateFlags(out[Object.keys(out)[0]].data);
+          }).catch(() => {}).finally(() => { occBusy = false; });
         }
-        pollLivePad(dom.video, metrics.box, now);
+        if (!inChallenge) pollLivePad(dom.video, metrics.box, now);  // advisory bar only; the server decides
         if (!inChallenge) updateIdleBanner(metrics, nFaces, appState.lastQuality);
       }
       if (inChallenge) advanceLiveness(metrics, nFaces, appState.lastQuality);
@@ -80,6 +122,9 @@ async function loop(token) {
       dom.stats.innerHTML = `Latency: ${latencyEma ? latencyEma.toFixed(1) + " ms" : "n/a"}<br>FPS: ${fpsEma.toFixed(0)}<br>Tracker: MediaPipe (${activeDelegate})`;
     }
   }
+  // The guide animates every display frame (colour fades, progress, arrows), not only on new camera frames.
+  if (dom.overlay.width) drawGuide(dom.octx, dom.overlay.width, dom.overlay.height, guideState(lastMetrics, lastFaces),
+                                   dom.stage.classList.contains("mirror"));
   rafId = requestAnimationFrame(() => loop(token));
 }
 
@@ -87,19 +132,24 @@ function stopCamera(msg = "Camera stopped.") {
   generation++; appState.running = false; cancelAnimationFrame(rafId);
   stream?.getTracks().forEach(t => t.stop()); stream = null; dom.video.srcObject = null;
   dom.octx.clearRect(0, 0, dom.overlay.width, dom.overlay.height);
+  lastMetrics = null; lastFaces = 0;
   dom.start.textContent = "Start camera"; dom.start.classList.add("primary");
   clearPadBar(); resetLiveness(); say(msg, true);
 }
 
-async function startCamera() {
+async function startCamera(deviceId) {
   const token = ++generation;
   appState.lastImage = null; dom.photo.style.display = "none"; dom.video.style.display = "block"; dom.stage.classList.add("mirror");
   try {
-    const acquired = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }, audio: false });
+    const acquired = await openCamera(deviceId);
     if (token !== generation) { acquired.getTracks().forEach(t => t.stop()); return; }
-    stream = acquired; dom.video.srcObject = stream; await dom.video.play();
+    stream = acquired;
+    await attachStream(dom.video, stream);
+    fitStage();
+    dom.video.addEventListener("resize", fitStage);
+    populateCameraPicker(stream).catch(() => {});
     stream.getVideoTracks().forEach(t => t.addEventListener("ended", () => { if (token === generation) stopCamera("Camera disconnected."); }));
-  } catch (e) { setStatus("Camera error: " + e.message); return; }
+  } catch (e) { stream?.getTracks().forEach(t => t.stop()); stream = null; setStatus(e.message); say(e.message, false); return; }
   appState.running = true; lastVideoTime = -1; latencyEma = null; fpsEma = null; lastFrameAt = performance.now();
   dom.start.textContent = "Stop camera"; dom.start.classList.remove("primary");
   resetOcclusionFlags(); say("Camera active.", true);
@@ -117,7 +167,11 @@ async function runStaticImage(img) {
   updateIdleBanner({ box }, Math.max(1, det.length), assessBrowserQuality(img, cropData, box));
 }
 dom.start.onclick = () => (appState.running ? stopCamera() : startCamera());
-dom.startLiveness.onclick = () => beginLivenessSession(startCamera, () => Boolean(videoLandmarker));
+if (dom.cameraSelect) dom.cameraSelect.onchange = async () => {
+  rememberCamera(dom.cameraSelect.value);
+  if (appState.running) { stopCamera("Switching camera..."); await startCamera(dom.cameraSelect.value); }
+};
+dom.startLiveness.onclick = () => beginLivenessSession(() => startCamera(), () => Boolean(videoLandmarker));
 dom.cancelLiveness.onclick = () => { resetLiveness("Liveness check cancelled."); say("Liveness check cancelled.", false); };
 dom.margin.oninput = () => { dom.marginVal.textContent = (+dom.margin.value).toFixed(2); if (!appState.running && appState.lastImage) runStaticImage(appState.lastImage); };
 dom.nframes.oninput = () => { dom.nframesVal.textContent = dom.nframes.value; };

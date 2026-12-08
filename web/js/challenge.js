@@ -1,6 +1,7 @@
 
-import { dom, say } from "./state.js";
+import { DEBUG, dom, say } from "./state.js";
 import { encodeFrame } from "./liveness_api.js";
+
 import { positioningIssue } from "./tracker.js";
 import {
   beginLivenessSession,
@@ -11,7 +12,7 @@ import {
   runInternalPassiveGate,
   setChallengePaused,
   snapshotVideo,
-  submitLivenessEvidence,
+  completeStep,
 } from "./challenge_ui.js";
 
 export {
@@ -38,36 +39,33 @@ export function advanceLiveness(metrics, nFaces, quality) {
   dom.mJaw.textContent = `${(metrics.jaw_open * 100).toFixed(0)}%`;
 
   if (liveness.phase === "NEUTRAL") {
+    if (performance.now() < (liveness.cooldownUntil || 0)) return;
+    // Only hard blockers here: one face, framed the way the server will accept it, roughly frontal and still.
+    // Occlusion and image quality are judged by the server, which answers RECAPTURE with the exact reason; gating
+    // on the browser models too made people get stuck on a camera whose estimate disagreed with the server.
     const blocker =
-      getChallengeBlocker(nFaces, quality) ||
+      (nFaces === 0 ? "Position your face within the frame." : nFaces > 1 ? "Make sure only your face is visible." : null) ||
       positioningIssue(
         metrics.box,
         dom.video.videoWidth,
         dom.video.videoHeight
       );
 
-    const ready =
-      !blocker &&
-      (!quality || quality.suitable) &&
-      Math.abs(metrics.yaw) <= 9 &&
-      Math.abs(metrics.rawPitch) <= 12 &&
-      metrics.smile < 0.30 &&
-      metrics.blink < 0.30;
+    // Pitch from landmarks depends on face shape and camera height (phones are often held low), so it gets a wide
+    // band; the server measures challenges relative to this baseline anyway. Stillness matters more than angle.
+    const prev = liveness.lastNeutral;
+    const still = !prev || (Math.abs(metrics.yaw - prev.yaw) < 4 && Math.abs(metrics.rawPitch - prev.rawPitch) < 4);
+    liveness.lastNeutral = { yaw: metrics.yaw, rawPitch: metrics.rawPitch };
+    const pose =
+      Math.abs(metrics.yaw) > 12 ? "Face the camera straight on." :
+      Math.abs(metrics.rawPitch) > 22 ? (metrics.rawPitch > 0 ? "Lower your chin a little, or raise the camera to eye level." : "Raise your chin a little, or lower the camera to eye level.") :
+      (metrics.smile >= 0.35 || metrics.blink >= 0.45) ? "Relax your face and keep your eyes open." : null;
+    const ready = !blocker && !pose && still;
 
     if (!ready) {
       liveness.neutralStreak = 0;
       dom.challengeProgress.style.width = "0%";
-
-      say(
-        blocker ||
-        (
-          quality?.flags?.includes("IMAGE_BLURRY")
-            ? "Hold still."
-            : "Look directly at the camera with a neutral expression."
-        ),
-        false
-      );
-
+      say(blocker || pose || "Hold still.", false);
       return;
     }
 
@@ -110,7 +108,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   // ==========================================
 
   if (blocker) {
-    if (ch.metric === "yaw") {
+    if (DEBUG && ch.metric === "yaw") {
       console.log("HEAD TURN BLOCKED", {
         challenge: ch.code,
         instruction: ch.instruction,
@@ -153,7 +151,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   // DEBUG 2: HEAD TURN METRICS
   // ==========================================
 
-  if (ch.metric === "yaw") {
+  if (DEBUG && ch.metric === "yaw") {
     console.log("HEAD TURN DEBUG", {
       challenge: ch.code,
       instruction: ch.instruction,
@@ -188,13 +186,16 @@ export function advanceLiveness(metrics, nFaces, quality) {
   const lastFrame =
     liveness.stepFrames[liveness.stepFrames.length - 1];
 
-  if (!lastFrame || elapsedMs - lastFrame.t_ms >= 110) {
+  // A blink lasts ~100-150 ms, so blink frames come every 80 ms (the server needs 3 calm frames over >=150 ms
+  // first, so not faster); other moves need fewer, every 150 ms.
+  const frameGap = ch.kind === "pulse" ? 80 : 150, maxFrames = ch.kind === "pulse" ? 45 : 32;
+  if (!lastFrame || elapsedMs - lastFrame.t_ms >= frameGap) {
     liveness.stepFrames.push({
       t_ms: elapsedMs,
       blob: encodeFrame(dom.video)
     });
 
-    if (liveness.stepFrames.length > 45) {
+    if (liveness.stepFrames.length > maxFrames) {
       liveness.stepFrames.shift();
     }
   }
@@ -301,7 +302,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   // DEBUG 3: HEAD TURN CHALLENGE PROGRESSION
   // ==========================================
 
-  if (ch.metric === "yaw") {
+  if (DEBUG && ch.metric === "yaw") {
     console.log("HEAD TURN PROGRESS", {
       challenge: ch.code,
       yaw: Number(metrics.yaw.toFixed(2)),
@@ -337,7 +338,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   if (done) {
     // DEBUG: Confirm successful head-turn completion.
 
-    if (ch.metric === "yaw") {
+    if (DEBUG && ch.metric === "yaw") {
       console.log("HEAD TURN COMPLETED", {
         challenge: ch.code,
         yaw: metrics.yaw,
@@ -356,32 +357,8 @@ export function advanceLiveness(metrics, nFaces, quality) {
       blob: encodeFrame(dom.video)
     });
 
-    const group = liveness.stepFrames.slice(-45);
+    const group = liveness.stepFrames.slice(-Math.min(45, maxFrames + 1));  // server cap: 45 per challenge
     const t0 = group[0].t_ms;
-
-    liveness.frameGroups.push(
-      group.map(f => ({
-        t_ms: f.t_ms - t0,
-        blob: f.blob
-      }))
-    );
-
-    liveness.stepIdx++;
-
-    if (liveness.stepIdx >= liveness.challenges.length) {
-      submitLivenessEvidence();
-    } else {
-      Object.assign(liveness, {
-        stepStartedAt: performance.now(),
-        stepTrace: [],
-        stepFrames: [],
-        awaitReturn: false,
-        stepPulsePhase: 0,
-        stepHoldStreak: 0,
-        stepSawNeutral: false
-      });
-
-      renderChallengePills();
-    }
+    completeStep(liveness.stepIdx, group.map(f => ({ t_ms: f.t_ms - t0, blob: f.blob })));
   }
 }
