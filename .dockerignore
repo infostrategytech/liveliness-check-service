@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+**/__pycache__
+*.egg-info
+.pytest_cache
+.ruff_cache
+artifacts
+captures
+secrets
+.env
+.env.*
+tests
+demos
+data
+results
+Claude outputs

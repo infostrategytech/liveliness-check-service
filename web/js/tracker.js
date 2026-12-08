@@ -67,13 +67,13 @@ export function extractFaceMetrics(landmarks, blendshapes, width, height) {
     height: Math.max(1, (maxY - minY) * height),
   };
 
-  // Negative yaw means the face turns left; positive yaw means right.
+  // Yaw is relative to the viewer: negative is left, positive is right.
   const nose = landmarks[1], rightCheek = landmarks[234], leftCheek = landmarks[454];
   const dR = Math.max(0, nose.x - rightCheek.x);
   const dL = Math.max(0, leftCheek.x - nose.x);
   const yaw = ((dL - dR) / Math.max(1e-4, dL + dR)) * 55.0;
 
-  // Positive pitch is upward; negative pitch is downward.
+  // Pitch is positive upward and negative downward.
   const forehead = landmarks[10], chin = landmarks[152];
   const dUp = Math.max(0, nose.y - forehead.y);
   const dDown = Math.max(0, chin.y - nose.y);

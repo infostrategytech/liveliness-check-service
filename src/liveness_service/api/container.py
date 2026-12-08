@@ -1,0 +1,206 @@
+"""Composition root: builds every component from settings and the model registry, once, on first use.
+
+Routers never construct services. Tests pass overrides (fakes) by component name.
+"""
+from __future__ import annotations
+
+import logging
+from threading import RLock
+from typing import Any, Callable, Dict, Optional
+
+from liveness_service.config.settings import Settings
+from liveness_service.core.exceptions import ModelUnavailableError
+from liveness_service.inference.face_detector import FaceDetector
+from liveness_service.inference.face_embedder import EmbedderPreprocess, OnnxFaceEmbedder
+from liveness_service.inference.face_landmarker import FaceLandmarker
+from liveness_service.inference.occlusion_classifier import OcclusionClassifier
+from liveness_service.inference.pad_model import MiniFASNet, PassivePADModel
+from liveness_service.monitoring.prediction_log import PredictionLogger
+from liveness_service.monitoring.recorder import DecisionRecorder
+from liveness_service.pipelines.face_match.locator import MediaPipeFaceLocator
+from liveness_service.pipelines.face_match.pipeline import FaceMatchPipeline
+from liveness_service.pipelines.frame_assessment.assessor import FrameAssessor
+from liveness_service.pipelines.frame_assessment.occlusion import OcclusionQualityGate
+from liveness_service.pipelines.liveness.challenge_manager import LivenessChallengeManager
+from liveness_service.pipelines.liveness.evidence import ServerEvidenceBuilder
+from liveness_service.pipelines.liveness.passive import PassiveLivenessPipeline
+from liveness_service.registry.model_registry import ModelRegistry, ModelRegistryError
+from liveness_service.security.auth import ServiceKeyAuthenticator
+from liveness_service.security.idempotency import InMemoryIdempotencyStore
+from liveness_service.security.signing import build_signer
+from liveness_service.services.face_match import FaceMatchService
+from liveness_service.services.liveness import ActiveEvidencePolicy, LivenessService
+from liveness_service.storage.capture_store import LocalCaptureStore
+
+logger = logging.getLogger(__name__)
+
+PAD_MEMBER_KEYS = ("pad_minifasnet_v2", "pad_minifasnet_v1se")
+
+
+class ServiceContainer:
+    def __init__(self, settings: Settings, registry: Optional[ModelRegistry] = None, **overrides: Any):
+        self.settings = settings
+        self._registry = registry
+        self._overrides = overrides
+        self._cache: Dict[str, Any] = {}
+        self._lock = RLock()
+
+    # Settings and registries
+    def _get(self, name: str, factory: Callable[[], Any]) -> Any:
+        if name in self._overrides:
+            return self._overrides[name]
+        with self._lock:
+            if name not in self._cache:
+                self._cache[name] = factory()
+            return self._cache[name]
+
+    @property
+    def registry(self) -> ModelRegistry:
+        if self._registry is None:
+            self._registry = ModelRegistry.load(self.settings.MODEL_REGISTRY_PATH)
+        return self._registry
+
+    def _resolve(self, key: str):
+        try:
+            return self.registry.resolve(key, production=self.settings.is_production)
+        except ModelRegistryError as exc:
+            raise ModelUnavailableError(str(exc)) from exc
+
+    # Models
+    @property
+    def face_detector(self) -> FaceDetector:
+        def build():
+            spec, path = self._resolve("face_detector")
+            return FaceDetector(path, spec.version, self.settings.MIN_FACE_DETECTION_CONFIDENCE)
+        return self._get("face_detector", build)
+
+    @property
+    def face_landmarker(self) -> FaceLandmarker:
+        def build():
+            spec, path = self._resolve("face_landmarker")
+            return FaceLandmarker(path, spec.version, self.settings.MIN_FACE_DETECTION_CONFIDENCE,
+                                  self.settings.MIN_FACE_PRESENCE_CONFIDENCE)
+        return self._get("face_landmarker", build)
+
+    @property
+    def occlusion_classifier(self) -> OcclusionClassifier:
+        def build():
+            spec, path = self._resolve("occlusion_classifier")
+            thresholds = spec.params.get("thresholds_file")
+            return OcclusionClassifier(path, spec.version,
+                                       self.registry.root / thresholds if thresholds else None,
+                                       self.settings.onnx_providers)
+        return self._get("occlusion_classifier", build)
+
+    @property
+    def pad_model(self) -> PassivePADModel:
+        def build():
+            members = []
+            for key in PAD_MEMBER_KEYS:
+                spec, path = self._resolve(key)
+                members.append(MiniFASNet(path, spec.version, spec.params.get("name", key),
+                                          spec.params["scale"], self.settings.onnx_providers))
+            return PassivePADModel(members, self.settings.PAD_LIVE_THRESHOLD, self.settings.PAD_SPOOF_THRESHOLD)
+        return self._get("pad_model", build)
+
+    @property
+    def face_embedder(self) -> OnnxFaceEmbedder:
+        def build():
+            spec, path = self._resolve(self.settings.FACE_EMBEDDER_MODEL_KEY)
+            return OnnxFaceEmbedder(path, spec.version, EmbedderPreprocess(**spec.params),
+                                    self.settings.onnx_providers)
+        return self._get("face_embedder", build)
+
+    # Pipelines
+    @property
+    def occlusion_gate(self) -> OcclusionQualityGate:
+        return self._get("occlusion_gate", lambda: OcclusionQualityGate(self.occlusion_classifier))
+
+    @property
+    def frame_assessor(self) -> FrameAssessor:
+        return self._get("frame_assessor", lambda: FrameAssessor(self.face_detector, self.face_landmarker))
+
+    @property
+    def challenge_manager(self) -> LivenessChallengeManager:
+        s = self.settings
+        return self._get("challenge_manager", lambda: LivenessChallengeManager(
+            s.LIVENESS_NUM_CHALLENGES, s.LIVENESS_SESSION_TTL_SEC, s.LIVENESS_MAX_ATTEMPTS))
+
+    @property
+    def passive_liveness(self) -> PassiveLivenessPipeline:
+        return self._get("passive_liveness", lambda: PassiveLivenessPipeline(
+            self.occlusion_gate, self.pad_model, self.challenge_manager, self.frame_assessor,
+            self.settings.LIVENESS_NUM_CHALLENGES, self.settings.LIVENESS_STEP_UP_RATE))
+
+    @property
+    def face_match(self) -> FaceMatchPipeline:
+        return self._get("face_match", lambda: FaceMatchPipeline(
+            MediaPipeFaceLocator(self.face_landmarker), self.face_embedder,
+            inconclusive_margin=self.settings.FACE_MATCH_INCONCLUSIVE_MARGIN))
+
+    @property
+    def evidence_builder(self) -> ServerEvidenceBuilder:
+        return self._get("evidence_builder", lambda: ServerEvidenceBuilder(self.frame_assessor))
+
+    @property
+    def liveness_service(self) -> LivenessService:
+        return self._get("liveness_service", lambda: LivenessService(
+            self.passive_liveness, self.challenge_manager, self.capture_store, self.recorder,
+            self.evidence_builder, ActiveEvidencePolicy.from_settings(self.settings)))
+
+    @property
+    def face_match_service(self) -> FaceMatchService:
+        return self._get("face_match_service", lambda: FaceMatchService(
+            self.face_match, self.capture_store, self.signer, self.idempotency, self.recorder,
+            self.settings.FACE_MATCH_MAX_ID_PHOTO_BYTES))
+
+    # Infrastructure
+    @property
+    def capture_store(self) -> LocalCaptureStore:
+        def build():
+            key = self.settings.CAPTURE_ENCRYPTION_KEY.get_secret_value() or None
+            if key is None and self.settings.ENVIRONMENT != "development":
+                raise RuntimeError("CAPTURE_ENCRYPTION_KEY is required outside development")
+            return LocalCaptureStore(self.settings.CAPTURE_STORE_DIR, key)
+        return self._get("capture_store", build)
+
+    @property
+    def signer(self):
+        return self._get("signer", lambda: build_signer(self.settings))
+
+    @property
+    def idempotency(self) -> InMemoryIdempotencyStore:
+        return self._get("idempotency", lambda: InMemoryIdempotencyStore(self.settings.IDEMPOTENCY_TTL_SEC))
+
+    @property
+    def authenticator(self) -> ServiceKeyAuthenticator:
+        s = self.settings
+        return self._get("authenticator", lambda: ServiceKeyAuthenticator(
+            s.service_api_keys, allow_unauthenticated=s.ALLOW_UNAUTHENTICATED_DEV and not s.is_production))
+
+    @property
+    def recorder(self) -> DecisionRecorder:
+        return self._get("recorder", lambda: DecisionRecorder(PredictionLogger(self.settings.PREDICTION_LOG_PATH)))
+
+    # Lifecycle
+    def readiness(self) -> Dict[str, Dict[str, Any]]:
+        """Try to build each model-backed component and report its state without raising."""
+        out: Dict[str, Dict[str, Any]] = {}
+        for name in ("frame_assessor", "occlusion_gate", "pad_model", "face_match"):
+            try:
+                component = getattr(self, name)
+                out[name] = {"ready": True, "model_version": getattr(component, "model_version", None)}
+            except Exception as exc:  # report, never crash the health check
+                out[name] = {"ready": False, "error": str(exc)}
+        return out
+
+    def close(self) -> None:
+        with self._lock:
+            for name, component in list(self._cache.items()):
+                close = getattr(component, "close", None)
+                if callable(close) and name in {"face_detector", "face_landmarker", "pad_model"}:
+                    try:
+                        close()
+                    except Exception:
+                        logger.exception("container.close_failed", extra={"component": name})
+            self._cache.clear()

@@ -1,0 +1,82 @@
+# Registry for model versions used by the service.
+# Pin downloaded models with `liveness models pin --only <key>`.
+# Production models must have commercial_use set to true.
+
+models:
+  face_detector:
+    version: blazeface_short_range_f16
+    task: face_detection
+    file: models/face_detector.tflite
+    source: https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite
+    license: Apache-2.0
+    commercial_use: true
+    sha256: null
+
+  face_landmarker:
+    version: mediapipe_face_landmarker_f16
+    task: face_landmarks
+    file: models/face_landmarker.task
+    source: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
+    license: Apache-2.0
+    commercial_use: true
+    sha256: null
+
+  pad_minifasnet_v2:
+    version: pad_minifas_v2_2.7x
+    task: presentation_attack_detection
+    file: models/minifasnet_v2.onnx
+    source: https://huggingface.co/yakhyo/uniface-weights/resolve/main/minifasnet_v2.onnx
+    license: Apache-2.0
+    commercial_use: true
+    sha256: null
+    params:
+      name: minifasnet_v2
+      scale: 2.7
+
+  pad_minifasnet_v1se:
+    version: pad_minifas_v1se_4.0x
+    task: presentation_attack_detection
+    file: models/minifasnet_v1se.onnx
+    source: https://huggingface.co/yakhyo/uniface-weights/resolve/main/minifasnet_v1se.onnx
+    license: Apache-2.0
+    commercial_use: true
+    sha256: null
+    params:
+      name: minifasnet_v1se
+      scale: 4.0
+
+  occlusion_classifier:
+    version: occlusion_v1.0.0
+    task: occlusion_classification
+    file: models/occlusion_fp32.onnx
+    source: null
+    license: internal
+    commercial_use: true
+    sha256: null
+    params:
+      thresholds_file: models/thresholds.json
+
+  occlusion_classifier_int8:
+    version: occlusion_v1.0.0_int8
+    task: occlusion_classification
+    file: models/occlusion_int8.onnx
+    source: null
+    license: internal
+    commercial_use: true
+    sha256: null
+
+  face_embedder:
+    # Development baseline: replace these weights before production.
+    version: arcface_r50_w600k_dev
+    task: face_embedding
+    file: models/face_embedder.onnx
+    source: https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip
+    archive_member: w600k_r50.onnx
+    license: insightface-non-commercial
+    commercial_use: false
+    sha256: null
+    params:
+      color: RGB
+      mean: 127.5
+      std: 127.5
+      flip_tta: false
