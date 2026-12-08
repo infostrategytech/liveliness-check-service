@@ -32,7 +32,6 @@ def assess_frame_quality(
     full_luma = rgb_to_luma(np.asarray(full_img, dtype=np.float32))
     face_luma = rgb_to_luma(np.asarray(crop_112, dtype=np.float32))
 
-    # Ignore the corners because they can contain the background instead of skin.
     m = int(IMG_SIZE * 0.15)
     face_brightness = float(np.mean(face_luma[m : IMG_SIZE - m, m : IMG_SIZE - m]))
 

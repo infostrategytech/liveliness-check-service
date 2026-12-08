@@ -1,0 +1,157 @@
+[
+  {
+    "file": "assets/test_images/1.png",
+    "http_status": 200,
+    "result": {
+      "package_id": "24a54ed7-8ec5-40bd-ba19-3080e57767c9",
+      "kyc_session_id": "1ea21604-f0f0-48a1-8c1f-8023660f1457",
+      "status": "RECAPTURE",
+      "reason_code": "MULTIPLE_FACES",
+      "user_message": "Only one person should be in the frame.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    }
+  },
+  {
+    "file": "assets/test_images/10.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "c11531f7-6664-4591-b70c-db4a15373ddf",
+      "kyc_session_id": "09545e04-90af-4597-817f-87f0f1e76a18",
+      "status": "RECAPTURE",
+      "reason_code": "FACE_TOO_CLOSE",
+      "user_message": "Move farther from the camera.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    }
+  },
+  {
+    "file": "assets/test_images/11.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/12.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/13.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/14.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/16.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/17.png",
+    "http_status": 503,
+    "result": {
+      "detail": "Passive PAD models unavailable"
+    }
+  },
+  {
+    "file": "assets/test_images/2.png",
+    "http_status": 200,
+    "result": {
+      "package_id": "95b4eae5-d301-466e-ae97-01017d7449d8",
+      "kyc_session_id": "4dc98de1-0ce5-4537-902c-5f08ae130e06",
+      "status": "RECAPTURE",
+      "reason_code": "NO_FACE",
+      "user_message": "Position your face in the camera.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    }
+  },
+  {
+    "file": "assets/test_images/3.png",
+    "http_status": 200,
+    "result": {
+      "package_id": "71d5719c-4ae2-49d0-a029-1efac242af14",
+      "kyc_session_id": "67291f0a-28b4-416f-b0c9-6f6438aa4164",
+      "status": "RECAPTURE",
+      "reason_code": "NO_FACE",
+      "user_message": "Position your face in the camera.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    }
+  },
+  {
+    "file": "assets/test_images/4.png",
+    "http_status": 200,
+    "result": {
+      "package_id": "76655499-4da0-4d32-be85-117f9ffa4386",
+      "kyc_session_id": "84894a4d-d119-45fb-bd78-c7703092960f",
+      "status": "RECAPTURE",
+      "reason_code": "IMAGE_BLURRY",
+      "user_message": "Hold still and clean the camera lens.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    }
+  },
+  {
+    "file": "assets/test_images/5.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/6.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/7.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/8.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/9.jpg",
+    "http_status": 400,
+    "result": {
+      "detail": "Invalid or unsupported image"
+    }
+  },
+  {
+    "file": "assets/test_images/Africa_Mask_60.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "828e3ad3-6df2-401f-9180-eef900a39e3d",
+      "kyc_session_id": "f0f47ab9-6851-45f8-9d3e-4a79b628a75c",
+      "status": "RECAPTURE",
+      "reason_code": "NO_FACE",
+      "user_message": "Position your face in the camera.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    }
+  }
+]

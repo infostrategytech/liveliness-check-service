@@ -8,8 +8,8 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from app.api.deps import get_challenge_manager, get_occlusion_service, get_pad_service
 from app.core.config import settings
 from app.schemas.liveness import FaceBox
-from app.services.liveness_challenge import CHALLENGE_CATALOG, GENERIC_SECURITY_MESSAGE
-from app.services.liveness_challenge.integrity import sha256_bytes
+from app.services.liveness_challenge import CHALLENGE_CATALOG
+from app.services.capture_verification.orchestrator import verify_passive
 
 
 router = APIRouter(prefix="/api/liveness", tags=["liveness"])
@@ -52,55 +52,8 @@ async def passive_liveness_check(
             raise HTTPException(status_code=400, detail="Provide valid positive face box dimensions")
         face_box = FaceBox(x=face_x, y=face_y, width=face_width, height=face_height)
 
-    occ = get_occlusion_service().analyze_frame(image_bytes, face_box=face_box)
-    if occ["status"] != "OK":
-        return {
-            "status": "RECAPTURE",
-            "reason_code": occ["reason_code"],
-            "user_message": occ["instruction"] or "Please adjust your position and try again.",
-            "passive_pad": None,
-            "step_up_session": None,
-            "verified_selfie_sha256": None,
-            "occlusion": occ,
-            "model_version": pad_service.model_version,
-        }
-
-    pad = pad_service.evaluate_frame(image_bytes, face_box=face_box)
-    band = pad["band"]
-    if band == "GENUINE":
-        return {
-            "status": "SUCCESSFUL",
-            "reason_code": "PASSIVE_LIVE_VERIFIED",
-            "user_message": "Liveness check passed!",
-            "passive_pad": pad,
-            "step_up_session": None,
-            "verified_selfie_sha256": sha256_bytes(image_bytes),
-            "occlusion": occ,
-            "model_version": pad["model_version"],
-        }
-    if band == "SUSPECTED_SPOOF":
-        return {
-            "status": "FAILED",
-            "reason_code": "PASSIVE_PAD_SPOOF",
-            "user_message": GENERIC_SECURITY_MESSAGE,
-            "passive_pad": pad,
-            "step_up_session": None,
-            "verified_selfie_sha256": None,
-            "occlusion": occ,
-            "model_version": pad["model_version"],
-        }
-
-    step_up = get_challenge_manager().create_session(num_challenges=settings.LIVENESS_NUM_CHALLENGES)
-    return {
-        "status": "STEP_UP_REQUIRED",
-        "reason_code": "PAD_INCONCLUSIVE",
-        "user_message": "Quick extra verification needed. Please complete 3 short steps.",
-        "passive_pad": pad,
-        "step_up_session": step_up,
-        "verified_selfie_sha256": None,
-        "occlusion": occ,
-        "model_version": pad["model_version"],
-    }
+    return verify_passive(image_bytes, face_box, get_occlusion_service(), pad_service,
+                          get_challenge_manager(), settings.LIVENESS_NUM_CHALLENGES)
 
 
 @router.post("/verify")

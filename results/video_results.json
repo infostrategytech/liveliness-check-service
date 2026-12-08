@@ -1,0 +1,340 @@
+[
+  {
+    "file": "frame_0.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "9a208239-e42b-48a8-86e8-caba19b3e326",
+      "kyc_session_id": "a9716913-64f1-488b-8c28-26c19b7ce1cc",
+      "status": "SUCCESSFUL",
+      "reason_code": "PASSIVE_LIVE_VERIFIED",
+      "user_message": "Liveness check passed!",
+      "passive_pad": {
+        "band": "GENUINE",
+        "live_score": 0.9901,
+        "spoof_score": 0.0099,
+        "thresholds": {
+          "live_high": 0.75,
+          "spoof_low": 0.35
+        },
+        "per_model": {
+          "minifasnet_v2": {
+            "scale": 2.7,
+            "live_prob": 0.9908,
+            "spoof_prob": 0.0092
+          },
+          "minifasnet_v1se": {
+            "scale": 4.0,
+            "live_prob": 0.9893,
+            "spoof_prob": 0.0107
+          }
+        },
+        "forensics": {
+          "high_freq_energy_ratio": 0.3351,
+          "specular_clip_ratio": 0.0
+        },
+        "model_version": "pad_minifas_ensemble_v1.0.0"
+      },
+      "step_up_session": null,
+      "verified_selfie_sha256": "2020687e384e3bffa8ce4d7c3b2b7751e248ace861d53906ea880cc845fa2541",
+      "occlusion": {
+        "status": "OK",
+        "reason_code": "FRAME_ACCEPTABLE",
+        "instruction": null,
+        "threshold": 0.5,
+        "probabilities": {
+          "glasses": 0.047,
+          "covered_lower_face": 0.0052,
+          "other_occlusion": 0.2429
+        },
+        "occlusion_flags": {
+          "glasses": false,
+          "covered_lower_face": false,
+          "other_occlusion": false
+        },
+        "quality": {
+          "suitable": true,
+          "flags": [],
+          "face_min_side_px": 516.0,
+          "sharpness": 530.9,
+          "face_brightness": 139.55,
+          "bg_brightness": 132.45,
+          "backlight_diff": -7.1
+        },
+        "model_version": "occlusion_v1.0.0"
+      },
+      "model_version": "pad_minifas_ensemble_v1.0.0"
+    },
+    "video_time_seconds": 0.0
+  },
+  {
+    "file": "frame_27.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "ef438020-5e68-4fad-ba28-c33f62b317df",
+      "kyc_session_id": "90c3133b-2e66-4098-9d7e-18cbabad9f11",
+      "status": "SUCCESSFUL",
+      "reason_code": "PASSIVE_LIVE_VERIFIED",
+      "user_message": "Liveness check passed!",
+      "passive_pad": {
+        "band": "GENUINE",
+        "live_score": 0.9936,
+        "spoof_score": 0.0064,
+        "thresholds": {
+          "live_high": 0.75,
+          "spoof_low": 0.35
+        },
+        "per_model": {
+          "minifasnet_v2": {
+            "scale": 2.7,
+            "live_prob": 0.9958,
+            "spoof_prob": 0.0042
+          },
+          "minifasnet_v1se": {
+            "scale": 4.0,
+            "live_prob": 0.9913,
+            "spoof_prob": 0.0087
+          }
+        },
+        "forensics": {
+          "high_freq_energy_ratio": 0.3455,
+          "specular_clip_ratio": 0.0
+        },
+        "model_version": "pad_minifas_ensemble_v1.0.0"
+      },
+      "step_up_session": null,
+      "verified_selfie_sha256": "6ea617332d55bd456a0520f72c9a1190d3cdb95cca06d01d934b691087a0b389",
+      "occlusion": {
+        "status": "OK",
+        "reason_code": "FRAME_ACCEPTABLE",
+        "instruction": null,
+        "threshold": 0.5,
+        "probabilities": {
+          "glasses": 0.0108,
+          "covered_lower_face": 0.0013,
+          "other_occlusion": 0.1003
+        },
+        "occlusion_flags": {
+          "glasses": false,
+          "covered_lower_face": false,
+          "other_occlusion": false
+        },
+        "quality": {
+          "suitable": true,
+          "flags": [],
+          "face_min_side_px": 514.0,
+          "sharpness": 552.86,
+          "face_brightness": 140.05,
+          "bg_brightness": 135.46,
+          "backlight_diff": -4.58
+        },
+        "model_version": "occlusion_v1.0.0"
+      },
+      "model_version": "pad_minifas_ensemble_v1.0.0"
+    },
+    "video_time_seconds": 1.0034679487179488
+  },
+  {
+    "file": "frame_54.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "c239d679-7fc1-4e67-a37f-6abc681ce4ff",
+      "kyc_session_id": "ec5ec0bb-46b8-4c33-a225-8f3e537889c6",
+      "status": "SUCCESSFUL",
+      "reason_code": "PASSIVE_LIVE_VERIFIED",
+      "user_message": "Liveness check passed!",
+      "passive_pad": {
+        "band": "GENUINE",
+        "live_score": 0.9158,
+        "spoof_score": 0.0842,
+        "thresholds": {
+          "live_high": 0.75,
+          "spoof_low": 0.35
+        },
+        "per_model": {
+          "minifasnet_v2": {
+            "scale": 2.7,
+            "live_prob": 0.8342,
+            "spoof_prob": 0.1658
+          },
+          "minifasnet_v1se": {
+            "scale": 4.0,
+            "live_prob": 0.9975,
+            "spoof_prob": 0.0025
+          }
+        },
+        "forensics": {
+          "high_freq_energy_ratio": 0.3138,
+          "specular_clip_ratio": 0.0007
+        },
+        "model_version": "pad_minifas_ensemble_v1.0.0"
+      },
+      "step_up_session": null,
+      "verified_selfie_sha256": "f75320e8366ffa3e36dd7d13cc1929c94f817f03f1cc0c0241ce204eeeee94d5",
+      "occlusion": {
+        "status": "OK",
+        "reason_code": "FRAME_ACCEPTABLE",
+        "instruction": null,
+        "threshold": 0.5,
+        "probabilities": {
+          "glasses": 0.0132,
+          "covered_lower_face": 0.0018,
+          "other_occlusion": 0.1302
+        },
+        "occlusion_flags": {
+          "glasses": false,
+          "covered_lower_face": false,
+          "other_occlusion": false
+        },
+        "quality": {
+          "suitable": true,
+          "flags": [],
+          "face_min_side_px": 441.0,
+          "sharpness": 468.83,
+          "face_brightness": 144.39,
+          "bg_brightness": 136.49,
+          "backlight_diff": -7.9
+        },
+        "model_version": "occlusion_v1.0.0"
+      },
+      "model_version": "pad_minifas_ensemble_v1.0.0"
+    },
+    "video_time_seconds": 2.0069358974358975
+  },
+  {
+    "file": "frame_81.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "4477961f-381f-418a-b370-a14fbb6c7480",
+      "kyc_session_id": "c658a8ef-fcb8-4a1e-867c-34c08eb55982",
+      "status": "RECAPTURE",
+      "reason_code": "LANDMARKS_UNAVAILABLE",
+      "user_message": "Keep your face visible and retry.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    },
+    "video_time_seconds": 3.010403846153846
+  },
+  {
+    "file": "frame_108.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "23de28c7-4402-4997-98fd-542627d1c8d3",
+      "kyc_session_id": "2975781f-e185-4b1a-a6a1-fafef5476075",
+      "status": "RECAPTURE",
+      "reason_code": "FACE_NOT_CENTERED",
+      "user_message": "Center your face in the frame.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    },
+    "video_time_seconds": 4.013871794871795
+  },
+  {
+    "file": "frame_135.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "51a9bb2d-19e7-4a29-b332-2eaf3ba4630d",
+      "kyc_session_id": "6544a070-ae02-4438-be0f-3af5bf4ae0c6",
+      "status": "SUCCESSFUL",
+      "reason_code": "PASSIVE_LIVE_VERIFIED",
+      "user_message": "Liveness check passed!",
+      "passive_pad": {
+        "band": "GENUINE",
+        "live_score": 0.9741,
+        "spoof_score": 0.0259,
+        "thresholds": {
+          "live_high": 0.75,
+          "spoof_low": 0.35
+        },
+        "per_model": {
+          "minifasnet_v2": {
+            "scale": 2.7,
+            "live_prob": 0.9564,
+            "spoof_prob": 0.0436
+          },
+          "minifasnet_v1se": {
+            "scale": 4.0,
+            "live_prob": 0.9918,
+            "spoof_prob": 0.0082
+          }
+        },
+        "forensics": {
+          "high_freq_energy_ratio": 0.34,
+          "specular_clip_ratio": 0.0
+        },
+        "model_version": "pad_minifas_ensemble_v1.0.0"
+      },
+      "step_up_session": null,
+      "verified_selfie_sha256": "a881a1dd73fd78300e83eb45cd694c293004a7b9b6e5948ce4734472834c3e4b",
+      "occlusion": {
+        "status": "OK",
+        "reason_code": "FRAME_ACCEPTABLE",
+        "instruction": null,
+        "threshold": 0.5,
+        "probabilities": {
+          "glasses": 0.0903,
+          "covered_lower_face": 0.0026,
+          "other_occlusion": 0.0988
+        },
+        "occlusion_flags": {
+          "glasses": false,
+          "covered_lower_face": false,
+          "other_occlusion": false
+        },
+        "quality": {
+          "suitable": true,
+          "flags": [],
+          "face_min_side_px": 528.0,
+          "sharpness": 464.46,
+          "face_brightness": 138.97,
+          "bg_brightness": 157.86,
+          "backlight_diff": 18.89
+        },
+        "model_version": "occlusion_v1.0.0"
+      },
+      "model_version": "pad_minifas_ensemble_v1.0.0"
+    },
+    "video_time_seconds": 5.017339743589743
+  },
+  {
+    "file": "frame_162.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "e2783443-84fe-42ac-ae09-3a701803cafe",
+      "kyc_session_id": "ab0f6d5f-6b6e-4c30-9c77-5089a9d1948b",
+      "status": "RECAPTURE",
+      "reason_code": "FACE_NOT_CENTERED",
+      "user_message": "Center your face in the frame.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    },
+    "video_time_seconds": 6.020807692307692
+  },
+  {
+    "file": "frame_189.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "9071dd5a-15ec-49e6-abaa-af8f25569a68",
+      "kyc_session_id": "b13a4f00-d6b6-47eb-9d96-69336eb17926",
+      "status": "RECAPTURE",
+      "reason_code": "NO_FACE",
+      "user_message": "Position your face in the camera.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    },
+    "video_time_seconds": 7.024275641025641
+  },
+  {
+    "file": "frame_216.jpg",
+    "http_status": 200,
+    "result": {
+      "package_id": "1631ee07-00f3-4a6d-8007-239ca5806a92",
+      "kyc_session_id": "bfe0e10f-4f4f-4296-86b6-045fd911f9c4",
+      "status": "RECAPTURE",
+      "reason_code": "FACE_NOT_CENTERED",
+      "user_message": "Center your face in the frame.",
+      "step_up_session": null,
+      "verified_selfie_sha256": null
+    },
+    "video_time_seconds": 8.02774358974359
+  }
+]
