@@ -22,7 +22,7 @@ from liveness_service.pipelines.face_match.pipeline import FaceMatchPipeline
 from liveness_service.pipelines.frame_assessment.assessor import FrameAssessor
 from liveness_service.pipelines.frame_assessment.occlusion import OcclusionQualityGate
 from liveness_service.pipelines.liveness.challenge_manager import LivenessChallengeManager
-from liveness_service.pipelines.liveness.evidence import ServerEvidenceBuilder
+from liveness_service.pipelines.liveness.evidence import LandmarkerMeasurer, ServerEvidenceBuilder
 from liveness_service.pipelines.liveness.passive import PassiveLivenessPipeline
 from liveness_service.registry.model_registry import ModelRegistry, ModelRegistryError
 from liveness_service.security.auth import ServiceKeyAuthenticator
@@ -114,11 +114,14 @@ class ServiceContainer:
     # Pipelines
     @property
     def occlusion_gate(self) -> OcclusionQualityGate:
-        return self._get("occlusion_gate", lambda: OcclusionQualityGate(self.occlusion_classifier))
+        return self._get("occlusion_gate", lambda: OcclusionQualityGate(self.occlusion_classifier,
+                                                                             self.settings.quality))
 
     @property
     def frame_assessor(self) -> FrameAssessor:
-        return self._get("frame_assessor", lambda: FrameAssessor(self.face_detector, self.face_landmarker))
+        return self._get("frame_assessor", lambda: FrameAssessor(self.face_detector, self.face_landmarker,
+                                                                       self.settings.positioning,
+                                                                       self.settings.quality))
 
     @property
     def challenge_manager(self) -> LivenessChallengeManager:
@@ -140,7 +143,15 @@ class ServiceContainer:
 
     @property
     def evidence_builder(self) -> ServerEvidenceBuilder:
-        return self._get("evidence_builder", lambda: ServerEvidenceBuilder(self.frame_assessor))
+        def build():
+            # One landmarker per worker: challenges are measured in parallel and MediaPipe tasks are not
+            # thread-safe. The shared detector only refines the few chosen peak frames.
+            spec, path = self._resolve("face_landmarker")
+            measurers = [LandmarkerMeasurer(FaceLandmarker(path, spec.version, self.settings.MIN_FACE_DETECTION_CONFIDENCE,
+                                                           self.settings.MIN_FACE_PRESENCE_CONFIDENCE))
+                         for _ in range(self.settings.LIVENESS_EVIDENCE_WORKERS)]
+            return ServerEvidenceBuilder(self.frame_assessor, measurers=measurers, detector=self.face_detector)
+        return self._get("evidence_builder", build)
 
     @property
     def liveness_service(self) -> LivenessService:
@@ -194,11 +205,42 @@ class ServiceContainer:
                 out[name] = {"ready": False, "error": str(exc)}
         return out
 
+    def warmup(self) -> Dict[str, float]:
+        """Load every model and run it once on a blank frame, so no user pays for lazy loading, ONNX session
+        allocation or MediaPipe graph start-up. Failures are logged, never raised."""
+        import time
+
+        import numpy as np
+        from PIL import Image
+
+        from liveness_service.core.types import FaceBox
+
+        blank = Image.new("RGB", (640, 480), (128, 128, 128))
+        rgb = np.asarray(blank)
+        steps = {
+            "frame_assessor": lambda: self.frame_assessor.analyze(blank),
+            "evidence_builder": lambda: [m.measure(blank) for m in list(self.evidence_builder._pool.queue)],
+            "occlusion_gate": lambda: self.occlusion_gate.analyze_frame(rgb, face_box=FaceBox(220, 140, 200, 200)),
+            "pad_model": lambda: self.pad_model.evaluate_frame(rgb, face_box=FaceBox(220, 140, 200, 200)),
+            "face_match": lambda: self.face_match_service,
+            "liveness_service": lambda: self.liveness_service,
+        }
+        timings: Dict[str, float] = {}
+        for name, step in steps.items():
+            t0 = time.perf_counter()
+            try:
+                step()
+                timings[name] = round((time.perf_counter() - t0) * 1000, 1)
+            except Exception as exc:  # a missing model must not stop the service from starting
+                logger.warning("warmup.%s failed: %s", name, exc)
+        logger.info("warmup done %s", timings)
+        return timings
+
     def close(self) -> None:
         with self._lock:
             for name, component in list(self._cache.items()):
                 close = getattr(component, "close", None)
-                if callable(close) and name in {"face_detector", "face_landmarker", "pad_model"}:
+                if callable(close) and name in {"face_detector", "face_landmarker", "pad_model", "evidence_builder"}:
                     try:
                         close()
                     except Exception:

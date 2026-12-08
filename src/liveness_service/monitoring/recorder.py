@@ -38,6 +38,10 @@ class DecisionRecorder:
         pad = result.get("passive_pad") or {}
         if "live_score" in pad:
             m.PAD_LIVE_SCORE.labels(pad.get("model_version", "unknown")).observe(pad["live_score"])
+        # Quality metrics (numbers only, no image) so thresholds can be recalibrated from real traffic.
+        q = (result.get("occlusion") or {}).get("quality") or {}
+        quality = {k: q.get(k) for k in ("face_min_side_px", "sharpness", "face_brightness", "bg_brightness",
+                                         "backlight_diff", "flags")} if q else None
         self._log.log({"task": "liveness", "endpoint": endpoint, **meta, "status": status, "reason_code": reason,
                        "pad_live_score": pad.get("live_score"), "pad_band": pad.get("band"),
-                       "model_version": result.get("model_version")})
+                       "model_version": result.get("model_version"), "quality": quality})

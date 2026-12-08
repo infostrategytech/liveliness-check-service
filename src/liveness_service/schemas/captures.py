@@ -26,6 +26,10 @@ class ChallengeEvidence(BaseModel):
     """
 
     groups: list[list[float]] | None = Field(default=None, max_length=6)
+    # Streaming: send one challenge's frames as soon as it is done (step_index set, one group, no neutral_frame
+    # file needed). The server measures it at once and answers STEP_ACCEPTED or STEP_RETRY. The final package
+    # then sends an empty group for every accepted step.
+    step_index: int | None = Field(default=None, ge=0, le=5)
     neutral_box: dict[str, float] | None = None
     step_boxes: list[dict[str, float] | None] = Field(default_factory=list, max_length=6)
     steps: list[dict[str, Any]] = Field(default_factory=list, max_length=6)

@@ -67,7 +67,12 @@ class LivenessService:
         self.evidence_builder = evidence_builder
         self.policy = policy
 
-    def process(self, meta: CaptureMetadata, neutral: bytes, steps: Sequence[bytes]) -> Dict[str, Any]:
+    def process(self, meta: CaptureMetadata, neutral: Optional[bytes], steps: Sequence[bytes]) -> Dict[str, Any]:
+        ev = meta.challenge_evidence
+        if meta.challenge_id is not None and ev is not None and ev.step_index is not None:
+            return self._active_step(meta, neutral, steps)
+        if not neutral:
+            raise CaptureRejected(400, "neutral_frame is required")
         if meta.frame_sha256 != [_sha(neutral), *(_sha(s) for s in steps)]:
             raise CaptureRejected(400, "Frame integrity validation failed")
         if meta.challenge_id is None:
@@ -101,7 +106,7 @@ class LivenessService:
     def _active(self, meta: CaptureMetadata, neutral: bytes, steps: Sequence[bytes]) -> Dict[str, Any]:
         if not meta.challenge_nonce or meta.challenge_evidence is None:
             raise CaptureRejected(422, "challenge_nonce and challenge_evidence are required with a challenge_id")
-        if not steps:
+        if not steps and meta.challenge_evidence.groups is None:
             raise CaptureRejected(400, "Challenge package has no step_frames")
         binding = (meta.kyc_session_id, _sha(neutral))
         if meta.challenge_evidence.groups is not None:
@@ -121,6 +126,45 @@ class LivenessService:
             binding=binding,
         )
 
+    # Streamed step: one challenge's frames, measured at once while the user does the next one.
+    def _active_step(self, meta: CaptureMetadata, neutral: Optional[bytes], steps: Sequence[bytes]) -> Dict[str, Any]:
+        ev = meta.challenge_evidence
+        idx = ev.step_index
+        if self.evidence_builder is None:
+            raise CaptureRejected(503, "Server-derived challenge evidence is not configured")
+        if not meta.challenge_nonce or not ev.groups or len(ev.groups) != 1:
+            raise CaptureRejected(422, "A step upload needs challenge_nonce and exactly one frame group")
+        if len(meta.frame_sha256) != 1 + len(steps) or meta.frame_sha256[1:] != [_sha(s) for s in steps]:
+            raise CaptureRejected(400, "Frame integrity validation failed")
+        if neutral and _sha(neutral) != meta.frame_sha256[0]:
+            raise CaptureRejected(400, "Frame integrity validation failed")
+        codes = self.challenge_manager.challenges_for(meta.challenge_id) or []
+        if idx >= max(1, len(codes)):
+            raise CaptureRejected(400, "step_index is outside this challenge session")
+        refused = self.challenge_manager.check_step(meta.challenge_id, meta.challenge_nonce,
+                                                    (meta.kyc_session_id, meta.frame_sha256[0]))
+        base = {"package_id": meta.package_id, "kyc_session_id": meta.kyc_session_id, "stage": "challenge_step",
+                "session_id": meta.challenge_id, "step_index": idx}
+        if refused:
+            return {**base, "status": "FAILED", "reason_code": refused, "user_message": "Please start again."}
+        (group,) = self._split_groups(ev.groups, steps, 1)
+        try:
+            step = self.evidence_builder.measure_step(idx, codes[idx], group)
+        except ChallengeEvidenceError as exc:
+            left = self.challenge_manager.fail_step(meta.challenge_id)
+            out = {**base, "status": "STEP_RETRY" if left else "FAILED", "reason_code": exc.reason,
+                   "user_message": f"{exc}. Let's try that one again." if left else "Too many tries. Please start again.",
+                   "retries_left": left}
+            if self.policy.expose_diagnostics:
+                out["challenge_diagnostics"] = exc.diagnostics
+            self.recorder.liveness("challenge_step", out, {"kyc_session_id": meta.kyc_session_id})
+            return out
+        self.challenge_manager.accept_step(meta.challenge_id, idx, step)
+        out = {**base, "status": "STEP_ACCEPTED", "reason_code": "STEP_VERIFIED", "user_message": "Movement confirmed."}
+        if self.policy.expose_diagnostics:
+            out["challenge_diagnostics"] = step.diagnostics
+        return out
+
     def _active_server(self, meta: CaptureMetadata, neutral: bytes, steps: Sequence[bytes], binding) -> Dict[str, Any]:
         if self.evidence_builder is None:
             raise CaptureRejected(503, "Server-derived challenge evidence is not configured")
@@ -129,9 +173,10 @@ class LivenessService:
             # Let the session store return the standard invalid-session result.
             return self.challenge_manager.reject_evidence(meta.challenge_id, meta.challenge_nonce, "INVALID_SESSION",
                                                           "", {}, binding=binding)
-        groups = self._split_groups(meta.challenge_evidence.groups, steps, len(codes))
+        cached = self.challenge_manager.cached_steps(meta.challenge_id)
+        groups = self._split_groups(meta.challenge_evidence.groups, steps, len(codes), cached)
         try:
-            derived = self.evidence_builder.build(neutral, groups, codes)
+            derived = self.evidence_builder.build(neutral, groups, codes, cached)
         except ChallengeEvidenceError as exc:
             details = {"challenge_diagnostics": exc.diagnostics} if self.policy.expose_diagnostics else {}
             return self.challenge_manager.reject_evidence(
@@ -152,14 +197,19 @@ class LivenessService:
             result.setdefault("details", {})["challenge_diagnostics"] = derived.diagnostics
         return result
 
-    def _split_groups(self, groups: List[List[float]], steps: Sequence[bytes], n_codes: int):
+    def _split_groups(self, groups: List[List[float]], steps: Sequence[bytes], n_codes: int,
+                      cached: Optional[Dict[int, Any]] = None):
+        """Pair timestamps with frames. An empty group stands for a step already accepted from a streamed upload."""
         p = self.policy
         if len(groups) != n_codes:
             raise CaptureRejected(400, "One frame group is required per challenge")
         if sum(len(g) for g in groups) != len(steps):
             raise CaptureRejected(400, "Challenge frame count does not match the groups")
         out, offset = [], 0
-        for g in groups:
+        for i, g in enumerate(groups):
+            if not g and cached and i in cached:
+                out.append(None)
+                continue
             if not 3 <= len(g) <= p.max_frames_per_step:
                 raise CaptureRejected(400, f"Each challenge needs 3 to {p.max_frames_per_step} frames")
             if (any(not math.isfinite(t) or t < 0 or t > p.max_step_duration_ms for t in g)

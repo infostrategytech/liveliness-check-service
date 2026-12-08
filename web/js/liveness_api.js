@@ -1,5 +1,6 @@
 // Mobile and web liveness requests use POST /v1/liveness/captures.
-import { applyPadResult } from "./passive.js";
+import { IS_MOBILE } from "./state.js";
+
 
 const CAPTURES_URL = "/v1/liveness/captures";
 const toBlob = (cv, q = 0.88) => new Promise(r => cv.toBlob(r, "image/jpeg", q));
@@ -9,10 +10,10 @@ async function sha256Hex(blob) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-// One KYC session per page load, as the Backend would issue it.
-const kycSessionId = "web_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+// One KYC session per verification attempt, shared by passive and final requests.
+export const newKycSessionId = () => crypto.randomUUID();
 
-function captureMetadata(hashes, extra = {}) {
+function captureMetadata(hashes, kycSessionId, extra = {}) {
   return {
     package_id: crypto.randomUUID(),
     kyc_session_id: kycSessionId,
@@ -29,7 +30,7 @@ function captureMetadata(hashes, extra = {}) {
 async function postCapture(metadata, neutralBlob, stepBlobs = []) {
   const form = new FormData();
   form.append("metadata", JSON.stringify(metadata));
-  form.append("neutral_frame", neutralBlob, "neutral.jpg");
+  if (neutralBlob) form.append("neutral_frame", neutralBlob, "neutral.jpg");
   stepBlobs.forEach((b, i) => form.append("step_frames", b, `step_${i}.jpg`));
   const resp = await fetch(CAPTURES_URL, { method: "POST", body: form });
   const result = await resp.json().catch(() => ({}));
@@ -40,22 +41,39 @@ async function postCapture(metadata, neutralBlob, stepBlobs = []) {
   return result;
 }
 
-/** Encode a video frame for challenge evidence, capped at 1280px on the long side. */
-export function encodeFrame(video, maxSide = 1280) {
+/** Encode a video frame for challenge evidence. 960 px (720 on phones) keeps the face well above what the
+ *  landmarker needs while cutting upload size about 2.5x against full HD. */
+export function encodeFrame(video, maxSide = IS_MOBILE ? 720 : 960) {
   const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
   const cv = document.createElement("canvas");
   cv.width = Math.round(video.videoWidth * scale); cv.height = Math.round(video.videoHeight * scale);
   cv.getContext("2d").drawImage(video, 0, 0, cv.width, cv.height);
-  return toBlob(cv, 0.85);
+  return toBlob(cv, 0.8);
 }
+
+/** Streamed step: send one challenge's frames as soon as it is done, while the user does the next one.
+ *  The server answers STEP_ACCEPTED or STEP_RETRY in a few hundred ms. No neutral file is re-sent. */
+export async function postChallengeStep(liveness, idx) {
+  const group = liveness.frameGroups[idx];
+  const frames = await Promise.all(group.map(f => f.blob));
+  const hashes = await Promise.all(frames.map(sha256Hex));
+  const metadata = captureMetadata([liveness.neutralSha, ...hashes], liveness.kycSessionId, {
+    challenge_id: liveness.sessionId,
+    challenge_nonce: liveness.nonce,
+    challenge_evidence: { groups: [group.map(f => f.t_ms)], step_index: idx },
+  });
+  return postCapture(metadata, null, frames);
+}
+
+export async function neutralHash(blob) { return sha256Hex(blob); }
 
 /** Passive stage: neutral selfie only. Returns STEP_UP_REQUIRED with the challenge session, or a final verdict.
  *  The blob is kept: the challenge session is bound to this exact neutral frame. */
-export async function postPassiveGate(neutralCanvas) {
+export async function postPassiveGate(neutralCanvas, kycSessionId) {
   const blob = await toBlob(neutralCanvas, 0.90);
   const previewUrl = URL.createObjectURL(blob);
-  const result = await postCapture(captureMetadata([await sha256Hex(blob)]), blob);
-  if (result.passive_pad) applyPadResult(result.passive_pad);
+  const result = await postCapture(captureMetadata([await sha256Hex(blob)], kycSessionId), blob);
+
   return { result, previewUrl, blob };
 }
 
@@ -64,10 +82,12 @@ export async function postPassiveGate(neutralCanvas) {
 export async function postChallengeVerification(liveness) {
   const neutralBlob = liveness.neutralBlob;
   const previewUrl = URL.createObjectURL(neutralBlob);
-  const groups = liveness.frameGroups.map(g => g.map(f => f.t_ms));
-  const frames = await Promise.all(liveness.frameGroups.flat().map(f => f.blob));
+  // Steps the server already accepted go as empty groups; only the others carry frames.
+  const sendFrames = i => liveness.stepState[i] !== "accepted";
+  const groups = liveness.frameGroups.map((g, i) => (sendFrames(i) ? g.map(f => f.t_ms) : []));
+  const frames = await Promise.all(liveness.frameGroups.flatMap((g, i) => (sendFrames(i) ? g : [])).map(f => f.blob));
   const hashes = await Promise.all([neutralBlob, ...frames].map(sha256Hex));
-  const metadata = captureMetadata(hashes, {
+  const metadata = captureMetadata(hashes, liveness.kycSessionId, {
     challenge_id: liveness.sessionId,
     challenge_nonce: liveness.nonce,
     challenge_evidence: { groups },

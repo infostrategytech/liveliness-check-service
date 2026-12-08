@@ -1,0 +1,7807 @@
+{
+ "laplacian": [
+  {
+   "expected": 0.0,
+   "pattern": "ramp",
+   "size": 16
+  },
+  {
+   "expected": 7073.555041322314,
+   "pattern": "ramp",
+   "size": 112
+  },
+  {
+   "expected": 79622.44897959183,
+   "pattern": "checker",
+   "size": 16
+  },
+  {
+   "expected": 95183.70247933884,
+   "pattern": "checker",
+   "size": 112
+  },
+  {
+   "expected": 4.726723858543003,
+   "pattern": "wave",
+   "size": 16
+  },
+  {
+   "expected": 9.072240351709937,
+   "pattern": "wave",
+   "size": 112
+  },
+  {
+   "expected": 0.0,
+   "pattern": "flat",
+   "size": 16
+  },
+  {
+   "expected": 0.0,
+   "pattern": "flat",
+   "size": 112
+  }
+ ],
+ "luma": [
+  {
+   "expected": 0.0,
+   "rgb": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "expected": 255.0,
+   "rgb": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "expected": 87.67,
+   "rgb": [
+    200,
+    30,
+    90
+   ]
+  },
+  {
+   "expected": 151.136,
+   "rgb": [
+    12,
+    250,
+    7
+   ]
+  }
+ ],
+ "positioning": [
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 296.0,
+    "y": 212.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 360.0,
+    "y": 212.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 296.0,
+    "y": 289.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 404.8,
+    "y": 212.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 40.0,
+    "y": 212.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 296.0,
+    "y": 428.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 272.0,
+    "y": 184.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 336.0,
+    "y": 184.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 272.0,
+    "y": 261.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 380.8,
+    "y": 184.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 16.0,
+    "y": 184.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 272.0,
+    "y": 400.8
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 262.4,
+    "y": 173.76
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 326.4,
+    "y": 173.76
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 262.4,
+    "y": 250.56
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 371.20000000000005,
+    "y": 173.76
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 6.400000000000006,
+    "y": 173.76
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 262.4,
+    "y": 389.76
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 257.6,
+    "y": 168.24
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 321.6,
+    "y": 168.24
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 257.6,
+    "y": 245.04000000000002
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 366.4,
+    "y": 168.24
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 1.5999999999999943,
+    "y": 168.24
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 257.6,
+    "y": 384.24
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 224.0,
+    "y": 129.60000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 288.0,
+    "y": 129.60000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 224.0,
+    "y": 206.40000000000003
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 332.8,
+    "y": 129.60000000000002
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": -32.0,
+    "y": 129.60000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 224.0,
+    "y": 345.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 176.0,
+    "y": 74.4
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 240.0,
+    "y": 74.4
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 176.0,
+    "y": 151.20000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 284.8,
+    "y": 74.4
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": -80.0,
+    "y": 74.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 176.0,
+    "y": 290.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 142.4,
+    "y": 35.76000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 206.4,
+    "y": 35.76000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 142.4,
+    "y": 112.56000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 251.20000000000002,
+    "y": 35.76000000000002
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": -113.6,
+    "y": 35.76000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 142.4,
+    "y": 251.76000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 137.6,
+    "y": 30.24000000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 201.6,
+    "y": 30.24000000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 137.6,
+    "y": 107.04000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 246.4,
+    "y": 30.24000000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": -118.4,
+    "y": 30.24000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 137.6,
+    "y": 246.24
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 104.0,
+    "y": -8.399999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 168.0,
+    "y": -8.399999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 104.0,
+    "y": 68.40000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 212.8,
+    "y": -8.399999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": -152.0,
+    "y": -8.399999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 104.0,
+    "y": 207.60000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    640,
+    480
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 216.0,
+    "y": 292.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 264.0,
+    "y": 292.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 216.0,
+    "y": 394.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 297.6,
+    "y": 292.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 24.0,
+    "y": 292.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 216.0,
+    "y": 580.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 192.0,
+    "y": 264.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 240.0,
+    "y": 264.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 192.0,
+    "y": 367.20000000000005
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 273.6,
+    "y": 264.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 0.0,
+    "y": 264.8
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 192.0,
+    "y": 552.8
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 182.4,
+    "y": 253.76
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 230.4,
+    "y": 253.76
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 182.4,
+    "y": 356.16
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 264.0,
+    "y": 253.76
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": -9.599999999999994,
+    "y": 253.76
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 132.48,
+    "width": 115.19999999999999,
+    "x": 182.4,
+    "y": 541.76
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 177.6,
+    "y": 248.24
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 225.6,
+    "y": 248.24
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 177.6,
+    "y": 350.64000000000004
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 259.20000000000005,
+    "y": 248.24
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": -14.400000000000006,
+    "y": 248.24
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 143.52,
+    "width": 124.80000000000001,
+    "x": 177.6,
+    "y": 536.24
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 144.0,
+    "y": 209.60000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 192.0,
+    "y": 209.60000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 144.0,
+    "y": 312.00000000000006
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 225.60000000000002,
+    "y": 209.60000000000002
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": -48.0,
+    "y": 209.60000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 220.79999999999998,
+    "width": 192.0,
+    "x": 144.0,
+    "y": 497.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 96.0,
+    "y": 154.4
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 144.0,
+    "y": 154.4
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 96.0,
+    "y": 256.80000000000007
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 177.60000000000002,
+    "y": 154.4
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": -96.0,
+    "y": 154.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 96.0,
+    "y": 442.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 62.400000000000006,
+    "y": 115.76000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 110.4,
+    "y": 115.76000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 62.400000000000006,
+    "y": 218.16000000000005
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 144.00000000000003,
+    "y": 115.76000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": -129.6,
+    "y": 115.76000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 408.47999999999996,
+    "width": 355.2,
+    "x": 62.400000000000006,
+    "y": 403.76
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 57.599999999999994,
+    "y": 110.24000000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 105.6,
+    "y": 110.24000000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 57.599999999999994,
+    "y": 212.64000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 139.20000000000002,
+    "y": 110.24000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": -134.4,
+    "y": 110.24000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 419.52,
+    "width": 364.8,
+    "x": 57.599999999999994,
+    "y": 398.24
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 24.0,
+    "y": 71.60000000000002
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 72.0,
+    "y": 71.60000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 24.0,
+    "y": 174.00000000000006
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 105.60000000000002,
+    "y": 71.60000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": -168.0,
+    "y": 71.60000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 24.0,
+    "y": 359.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    480,
+    640
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 604.0,
+    "y": 318.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 732.0,
+    "y": 318.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 604.0,
+    "y": 433.80000000000007
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 821.6,
+    "y": 318.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 92.0,
+    "y": 318.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 604.0,
+    "y": 642.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 568.0,
+    "y": 277.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 696.0,
+    "y": 277.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 568.0,
+    "y": 392.40000000000003
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 785.6,
+    "y": 277.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 56.0,
+    "y": 277.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 568.0,
+    "y": 601.2
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 553.6,
+    "y": 260.64
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 681.6,
+    "y": 260.64
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 553.6,
+    "y": 375.84000000000003
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 771.2,
+    "y": 260.64
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 41.60000000000001,
+    "y": 260.64
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 553.6,
+    "y": 584.64
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 546.4,
+    "y": 252.36
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 674.4,
+    "y": 252.36
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 546.4,
+    "y": 367.56000000000006
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 764.0,
+    "y": 252.36
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 34.39999999999999,
+    "y": 252.36
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 546.4,
+    "y": 576.36
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 496.0,
+    "y": 194.4
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 624.0,
+    "y": 194.4
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 496.0,
+    "y": 309.6
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 713.6,
+    "y": 194.4
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": -16.0,
+    "y": 194.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 496.0,
+    "y": 518.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 424.0,
+    "y": 111.60000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 552.0,
+    "y": 111.60000000000002
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 424.0,
+    "y": 226.80000000000007
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 641.6,
+    "y": 111.60000000000002
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": -88.0,
+    "y": 111.60000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 424.0,
+    "y": 435.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 373.6,
+    "y": 53.64000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 501.6,
+    "y": 53.64000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 373.6,
+    "y": 168.8400000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 591.2,
+    "y": 53.64000000000004
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": -138.39999999999998,
+    "y": 53.64000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 373.6,
+    "y": 377.64000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 366.4,
+    "y": 45.360000000000014
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 494.4,
+    "y": 45.360000000000014
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 366.4,
+    "y": 160.56000000000006
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 584.0,
+    "y": 45.360000000000014
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": -145.60000000000002,
+    "y": 45.360000000000014
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 366.4,
+    "y": 369.36
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 316.0,
+    "y": -12.599999999999966
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 444.0,
+    "y": -12.599999999999966
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 316.0,
+    "y": 102.60000000000008
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 533.6,
+    "y": -12.599999999999966
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": -196.0,
+    "y": -12.599999999999966
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 316.0,
+    "y": 311.40000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1280,
+    720
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 324.0,
+    "y": 598.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 396.0,
+    "y": 598.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 324.0,
+    "y": 803.4000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 446.40000000000003,
+    "y": 598.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 36.0,
+    "y": 598.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 82.8,
+    "width": 72.0,
+    "x": 324.0,
+    "y": 1174.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 288.0,
+    "y": 557.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 360.0,
+    "y": 557.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 288.0,
+    "y": 762.0000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 410.40000000000003,
+    "y": 557.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 0.0,
+    "y": 557.2
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 288.0,
+    "y": 1133.2
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 273.6,
+    "y": 540.64
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 345.6,
+    "y": 540.64
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 273.6,
+    "y": 745.44
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 396.00000000000006,
+    "y": 540.64
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": -14.399999999999991,
+    "y": 540.64
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 198.71999999999997,
+    "width": 172.79999999999998,
+    "x": 273.6,
+    "y": 1116.64
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 266.4,
+    "y": 532.36
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 338.4,
+    "y": 532.36
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 266.4,
+    "y": 737.1600000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 388.8,
+    "y": 532.36
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": -21.60000000000001,
+    "y": 532.36
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 215.28,
+    "width": 187.20000000000002,
+    "x": 266.4,
+    "y": 1108.36
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 216.0,
+    "y": 474.4
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 288.0,
+    "y": 474.4
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 216.0,
+    "y": 679.2
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 338.40000000000003,
+    "y": 474.4
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": -72.0,
+    "y": 474.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 331.2,
+    "width": 288.0,
+    "x": 216.0,
+    "y": 1050.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 144.0,
+    "y": 391.6
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 216.0,
+    "y": 391.6
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 144.0,
+    "y": 596.4000000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 266.40000000000003,
+    "y": 391.6
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": -144.0,
+    "y": 391.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 144.0,
+    "y": 967.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 93.60000000000002,
+    "y": 333.64000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 165.60000000000002,
+    "y": 333.64000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 93.60000000000002,
+    "y": 538.44
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 216.00000000000006,
+    "y": 333.64000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": -194.39999999999998,
+    "y": 333.64000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 612.7199999999999,
+    "width": 532.8,
+    "x": 93.60000000000002,
+    "y": 909.6400000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 86.39999999999998,
+    "y": 325.36
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 158.39999999999998,
+    "y": 325.36
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 86.39999999999998,
+    "y": 530.1600000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 208.8,
+    "y": 325.36
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": -201.60000000000002,
+    "y": 325.36
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 629.28,
+    "width": 547.2,
+    "x": 86.39999999999998,
+    "y": 901.36
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 36.0,
+    "y": 267.40000000000003
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 108.0,
+    "y": 267.40000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 36.0,
+    "y": 472.2000000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 158.40000000000003,
+    "y": 267.40000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": -252.0,
+    "y": 267.40000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 36.0,
+    "y": 843.4000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    720,
+    1280
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 906.0,
+    "y": 477.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 1098.0,
+    "y": 477.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 906.0,
+    "y": 650.7
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 1232.4,
+    "y": 477.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 138.0,
+    "y": 477.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 906.0,
+    "y": 963.9
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 852.0,
+    "y": 415.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 1044.0,
+    "y": 415.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 852.0,
+    "y": 588.6000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 1178.4,
+    "y": 415.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 84.0,
+    "y": 415.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 852.0,
+    "y": 901.8
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 830.4,
+    "y": 390.96000000000004
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 1022.4,
+    "y": 390.96000000000004
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 830.4,
+    "y": 563.7600000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 1156.8000000000002,
+    "y": 390.96000000000004
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 62.400000000000006,
+    "y": 390.96000000000004
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 830.4,
+    "y": 876.96
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 819.6,
+    "y": 378.53999999999996
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 1011.6,
+    "y": 378.53999999999996
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 819.6,
+    "y": 551.34
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 1146.0,
+    "y": 378.53999999999996
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 51.599999999999994,
+    "y": 378.53999999999996
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 819.6,
+    "y": 864.54
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 744.0,
+    "y": 291.6
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 936.0,
+    "y": 291.6
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 744.0,
+    "y": 464.4000000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 1070.4,
+    "y": 291.6
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": -24.0,
+    "y": 291.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 744.0,
+    "y": 777.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 636.0,
+    "y": 167.40000000000003
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 828.0,
+    "y": 167.40000000000003
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 636.0,
+    "y": 340.2000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 962.4000000000001,
+    "y": 167.40000000000003
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": -132.0,
+    "y": 167.40000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 636.0,
+    "y": 653.4000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 560.4,
+    "y": 80.46000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 752.4,
+    "y": 80.46000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 560.4,
+    "y": 253.2600000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 886.8000000000001,
+    "y": 80.46000000000004
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": -207.60000000000002,
+    "y": 80.46000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 560.4,
+    "y": 566.46
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 549.6,
+    "y": 68.04000000000008
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 741.6,
+    "y": 68.04000000000008
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 549.6,
+    "y": 240.84000000000015
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 876.0000000000001,
+    "y": 68.04000000000008
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": -218.39999999999998,
+    "y": 68.04000000000008
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 549.6,
+    "y": 554.0400000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 474.0,
+    "y": -18.899999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 666.0,
+    "y": -18.899999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 474.0,
+    "y": 153.9000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 800.4000000000001,
+    "y": -18.899999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": -294.0,
+    "y": -18.899999999999977
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 474.0,
+    "y": 467.1
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 486.0,
+    "y": 897.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 594.0,
+    "y": 897.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 486.0,
+    "y": 1205.1000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 669.6,
+    "y": 897.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 54.0,
+    "y": 897.9
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 124.19999999999999,
+    "width": 108.0,
+    "x": 486.0,
+    "y": 1761.9
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 432.0,
+    "y": 835.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 540.0,
+    "y": 835.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 432.0,
+    "y": 1143.0
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 615.6,
+    "y": 835.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 0.0,
+    "y": 835.8
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 432.0,
+    "y": 1699.8
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 410.4,
+    "y": 810.96
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 518.4,
+    "y": 810.96
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 410.4,
+    "y": 1118.16
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 594.0,
+    "y": 810.96
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": -21.599999999999994,
+    "y": 810.96
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 298.08,
+    "width": 259.2,
+    "x": 410.4,
+    "y": 1674.96
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 399.6,
+    "y": 798.54
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 507.6,
+    "y": 798.54
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 399.6,
+    "y": 1105.74
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 583.2,
+    "y": 798.54
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": -32.400000000000006,
+    "y": 798.54
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 322.92,
+    "width": 280.8,
+    "x": 399.6,
+    "y": 1662.54
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 324.0,
+    "y": 711.6
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 432.0,
+    "y": 711.6
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 324.0,
+    "y": 1018.8000000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 507.6,
+    "y": 711.6
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": -108.0,
+    "y": 711.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 496.79999999999995,
+    "width": 432.0,
+    "x": 324.0,
+    "y": 1575.6
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 216.0,
+    "y": 587.4000000000001
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 324.0,
+    "y": 587.4000000000001
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 216.0,
+    "y": 894.6000000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 399.6,
+    "y": 587.4000000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": -216.0,
+    "y": 587.4000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 745.1999999999999,
+    "width": 648.0,
+    "x": 216.0,
+    "y": 1451.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 140.39999999999998,
+    "y": 500.46000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 248.39999999999998,
+    "y": 500.46000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 140.39999999999998,
+    "y": 807.6600000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 324.0,
+    "y": 500.46000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": -291.6,
+    "y": 500.46000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 919.0799999999999,
+    "width": 799.2,
+    "x": 140.39999999999998,
+    "y": 1364.46
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 129.60000000000002,
+    "y": 488.0400000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 237.60000000000002,
+    "y": 488.0400000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 129.60000000000002,
+    "y": 795.2400000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 313.20000000000005,
+    "y": 488.0400000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": -302.4,
+    "y": 488.0400000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 943.9199999999998,
+    "width": 820.8,
+    "x": 129.60000000000002,
+    "y": 1352.04
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 54.0,
+    "y": 401.1
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 162.0,
+    "y": 401.1
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 54.0,
+    "y": 708.3000000000001
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 237.60000000000002,
+    "y": 401.1
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": -378.0,
+    "y": 401.1
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 1117.8,
+    "width": 972.0,
+    "x": 54.0,
+    "y": 1265.1
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    1080,
+    1920
+   ]
+  },
+  {
+   "box": {
+    "height": 27.599999999999998,
+    "width": 24.0,
+    "x": 148.0,
+    "y": 106.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 27.599999999999998,
+    "width": 24.0,
+    "x": 180.0,
+    "y": 106.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 27.599999999999998,
+    "width": 24.0,
+    "x": 148.0,
+    "y": 144.6
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 27.599999999999998,
+    "width": 24.0,
+    "x": 202.4,
+    "y": 106.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 27.599999999999998,
+    "width": 24.0,
+    "x": 20.0,
+    "y": 106.2
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 27.599999999999998,
+    "width": 24.0,
+    "x": 148.0,
+    "y": 214.2
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 136.0,
+    "y": 92.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 168.0,
+    "y": 92.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 136.0,
+    "y": 130.8
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 190.4,
+    "y": 92.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 8.0,
+    "y": 92.4
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 55.199999999999996,
+    "width": 48.0,
+    "x": 136.0,
+    "y": 200.4
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 66.24,
+    "width": 57.599999999999994,
+    "x": 131.2,
+    "y": 86.88
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 66.24,
+    "width": 57.599999999999994,
+    "x": 163.2,
+    "y": 86.88
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 66.24,
+    "width": 57.599999999999994,
+    "x": 131.2,
+    "y": 125.28
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 66.24,
+    "width": 57.599999999999994,
+    "x": 185.60000000000002,
+    "y": 86.88
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 66.24,
+    "width": 57.599999999999994,
+    "x": 3.200000000000003,
+    "y": 86.88
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 66.24,
+    "width": 57.599999999999994,
+    "x": 131.2,
+    "y": 194.88
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 71.76,
+    "width": 62.400000000000006,
+    "x": 128.8,
+    "y": 84.12
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 71.76,
+    "width": 62.400000000000006,
+    "x": 160.8,
+    "y": 84.12
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 71.76,
+    "width": 62.400000000000006,
+    "x": 128.8,
+    "y": 122.52000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 71.76,
+    "width": 62.400000000000006,
+    "x": 183.2,
+    "y": 84.12
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 71.76,
+    "width": 62.400000000000006,
+    "x": 0.7999999999999972,
+    "y": 84.12
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 71.76,
+    "width": 62.400000000000006,
+    "x": 128.8,
+    "y": 192.12
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 112.0,
+    "y": 64.80000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 144.0,
+    "y": 64.80000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 112.0,
+    "y": 103.20000000000002
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 166.4,
+    "y": 64.80000000000001
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": -16.0,
+    "y": 64.80000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 110.39999999999999,
+    "width": 96.0,
+    "x": 112.0,
+    "y": 172.8
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 88.0,
+    "y": 37.2
+   },
+   "expected": "OK",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 120.0,
+    "y": 37.2
+   },
+   "expected": "OK",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 88.0,
+    "y": 75.60000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 142.4,
+    "y": 37.2
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": -40.0,
+    "y": 37.2
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 165.6,
+    "width": 144.0,
+    "x": 88.0,
+    "y": 145.2
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 204.23999999999998,
+    "width": 177.6,
+    "x": 71.2,
+    "y": 17.88000000000001
+   },
+   "expected": "OK",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 204.23999999999998,
+    "width": 177.6,
+    "x": 103.2,
+    "y": 17.88000000000001
+   },
+   "expected": "OK",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 204.23999999999998,
+    "width": 177.6,
+    "x": 71.2,
+    "y": 56.280000000000015
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 204.23999999999998,
+    "width": 177.6,
+    "x": 125.60000000000001,
+    "y": 17.88000000000001
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 204.23999999999998,
+    "width": 177.6,
+    "x": -56.8,
+    "y": 17.88000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 204.23999999999998,
+    "width": 177.6,
+    "x": 71.2,
+    "y": 125.88000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 209.76,
+    "width": 182.4,
+    "x": 68.8,
+    "y": 15.120000000000005
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 209.76,
+    "width": 182.4,
+    "x": 100.8,
+    "y": 15.120000000000005
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 209.76,
+    "width": 182.4,
+    "x": 68.8,
+    "y": 53.52000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 209.76,
+    "width": 182.4,
+    "x": 123.2,
+    "y": 15.120000000000005
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 209.76,
+    "width": 182.4,
+    "x": -59.2,
+    "y": 15.120000000000005
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 209.76,
+    "width": 182.4,
+    "x": 68.8,
+    "y": 123.12
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 52.0,
+    "y": -4.199999999999989
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 84.0,
+    "y": -4.199999999999989
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 52.0,
+    "y": 34.20000000000002
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 106.4,
+    "y": -4.199999999999989
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": -76.0,
+    "y": -4.199999999999989
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 248.39999999999998,
+    "width": 216.0,
+    "x": 52.0,
+    "y": 103.80000000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    320,
+    240
+   ]
+  },
+  {
+   "box": {
+    "height": 176.64000000000001,
+    "width": 153.60000000000002,
+    "x": 947.2,
+    "y": 679.68
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 176.64000000000001,
+    "width": 153.60000000000002,
+    "x": 1152.0,
+    "y": 679.68
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 176.64000000000001,
+    "width": 153.60000000000002,
+    "x": 947.2,
+    "y": 925.4399999999999
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 176.64000000000001,
+    "width": 153.60000000000002,
+    "x": 1295.3600000000001,
+    "y": 679.68
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 176.64000000000001,
+    "width": 153.60000000000002,
+    "x": 128.0,
+    "y": 679.68
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 176.64000000000001,
+    "width": 153.60000000000002,
+    "x": 947.2,
+    "y": 1370.8799999999999
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 353.28000000000003,
+    "width": 307.20000000000005,
+    "x": 870.4,
+    "y": 591.36
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 353.28000000000003,
+    "width": 307.20000000000005,
+    "x": 1075.1999999999998,
+    "y": 591.36
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 353.28000000000003,
+    "width": 307.20000000000005,
+    "x": 870.4,
+    "y": 837.12
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 353.28000000000003,
+    "width": 307.20000000000005,
+    "x": 1218.56,
+    "y": 591.36
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 353.28000000000003,
+    "width": 307.20000000000005,
+    "x": 51.19999999999999,
+    "y": 591.36
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 353.28000000000003,
+    "width": 307.20000000000005,
+    "x": 870.4,
+    "y": 1282.5599999999997
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 423.936,
+    "width": 368.64,
+    "x": 839.6800000000001,
+    "y": 556.032
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 423.936,
+    "width": 368.64,
+    "x": 1044.48,
+    "y": 556.032
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 423.936,
+    "width": 368.64,
+    "x": 839.6800000000001,
+    "y": 801.792
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 423.936,
+    "width": 368.64,
+    "x": 1187.8400000000001,
+    "y": 556.032
+   },
+   "expected": "FACE_TOO_FAR",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 423.936,
+    "width": 368.64,
+    "x": 20.480000000000018,
+    "y": 556.032
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 423.936,
+    "width": 368.64,
+    "x": 839.6800000000001,
+    "y": 1247.2319999999997
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 459.26399999999995,
+    "width": 399.36,
+    "x": 824.3199999999999,
+    "y": 538.368
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 459.26399999999995,
+    "width": 399.36,
+    "x": 1029.12,
+    "y": 538.368
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 459.26399999999995,
+    "width": 399.36,
+    "x": 824.3199999999999,
+    "y": 784.128
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 459.26399999999995,
+    "width": 399.36,
+    "x": 1172.48,
+    "y": 538.368
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 459.26399999999995,
+    "width": 399.36,
+    "x": 5.1200000000000045,
+    "y": 538.368
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 459.26399999999995,
+    "width": 399.36,
+    "x": 824.3199999999999,
+    "y": 1229.5679999999998
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 706.5600000000001,
+    "width": 614.4000000000001,
+    "x": 716.8,
+    "y": 414.71999999999997
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 706.5600000000001,
+    "width": 614.4000000000001,
+    "x": 921.5999999999999,
+    "y": 414.71999999999997
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 706.5600000000001,
+    "width": 614.4000000000001,
+    "x": 716.8,
+    "y": 660.48
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 706.5600000000001,
+    "width": 614.4000000000001,
+    "x": 1064.96,
+    "y": 414.71999999999997
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 706.5600000000001,
+    "width": 614.4000000000001,
+    "x": -102.40000000000003,
+    "y": 414.71999999999997
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 706.5600000000001,
+    "width": 614.4000000000001,
+    "x": 716.8,
+    "y": 1105.9199999999998
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1059.84,
+    "width": 921.5999999999999,
+    "x": 563.2,
+    "y": 238.08000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1059.84,
+    "width": 921.5999999999999,
+    "x": 768.0,
+    "y": 238.08000000000004
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1059.84,
+    "width": 921.5999999999999,
+    "x": 563.2,
+    "y": 483.84000000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1059.84,
+    "width": 921.5999999999999,
+    "x": 911.3600000000001,
+    "y": 238.08000000000004
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1059.84,
+    "width": 921.5999999999999,
+    "x": -255.99999999999994,
+    "y": 238.08000000000004
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1059.84,
+    "width": 921.5999999999999,
+    "x": 563.2,
+    "y": 929.2799999999999
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1307.1359999999997,
+    "width": 1136.6399999999999,
+    "x": 455.68000000000006,
+    "y": 114.43200000000013
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1307.1359999999997,
+    "width": 1136.6399999999999,
+    "x": 660.48,
+    "y": 114.43200000000013
+   },
+   "expected": "OK",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1307.1359999999997,
+    "width": 1136.6399999999999,
+    "x": 455.68000000000006,
+    "y": 360.1920000000001
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1307.1359999999997,
+    "width": 1136.6399999999999,
+    "x": 803.8400000000001,
+    "y": 114.43200000000013
+   },
+   "expected": "FACE_NOT_CENTERED",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1307.1359999999997,
+    "width": 1136.6399999999999,
+    "x": -363.5199999999999,
+    "y": 114.43200000000013
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1307.1359999999997,
+    "width": 1136.6399999999999,
+    "x": 455.68000000000006,
+    "y": 805.632
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1342.464,
+    "width": 1167.3600000000001,
+    "x": 440.31999999999994,
+    "y": 96.76800000000003
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1342.464,
+    "width": 1167.3600000000001,
+    "x": 645.1199999999999,
+    "y": 96.76800000000003
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1342.464,
+    "width": 1167.3600000000001,
+    "x": 440.31999999999994,
+    "y": 342.528
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1342.464,
+    "width": 1167.3600000000001,
+    "x": 788.48,
+    "y": 96.76800000000003
+   },
+   "expected": "FACE_TOO_CLOSE",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1342.464,
+    "width": 1167.3600000000001,
+    "x": -378.88000000000005,
+    "y": 96.76800000000003
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1342.464,
+    "width": 1167.3600000000001,
+    "x": 440.31999999999994,
+    "y": 787.9679999999998
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1589.76,
+    "width": 1382.4,
+    "x": 332.79999999999995,
+    "y": -26.879999999999995
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1589.76,
+    "width": 1382.4,
+    "x": 537.5999999999999,
+    "y": -26.879999999999995
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1589.76,
+    "width": 1382.4,
+    "x": 332.79999999999995,
+    "y": 218.88
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1589.76,
+    "width": 1382.4,
+    "x": 680.96,
+    "y": -26.879999999999995
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1589.76,
+    "width": 1382.4,
+    "x": -486.40000000000003,
+    "y": -26.879999999999995
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 1589.76,
+    "width": 1382.4,
+    "x": 332.79999999999995,
+    "y": 664.3199999999998
+   },
+   "expected": "FACE_OUT_OF_FRAME",
+   "frame": [
+    2048,
+    1536
+   ]
+  },
+  {
+   "box": {
+    "height": 50,
+    "width": 0,
+    "x": 10,
+    "y": 10
+   },
+   "expected": "INVALID_FACE_BOX",
+   "frame": [
+    640,
+    480
+   ]
+  }
+ ],
+ "positioning_defaults": {
+  "center_tolerance": 0.15,
+  "edge_margin": 0.02,
+  "max_ratio": 0.75,
+  "min_face_px": 112.0,
+  "min_ratio": 0.25
+ },
+ "quality": [
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 0,
+    "faceBrightness": 50.0,
+    "faceMinSide": 80,
+    "sharpness": 45.0
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "IMAGE_BLURRY",
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 0,
+    "faceBrightness": 235.01,
+    "faceMinSide": 79,
+    "sharpness": 44.99
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 170.5,
+    "faceBrightness": 100,
+    "faceMinSide": 200,
+    "sharpness": 100
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 180,
+    "faceBrightness": 104.9,
+    "faceMinSide": 200,
+    "sharpness": 100
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 57.427833447600925,
+    "faceBrightness": 197.79985101252436,
+    "faceMinSide": 257.5362773097735,
+    "sharpness": 269.16414029087264
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 209.4132466876054,
+    "faceBrightness": 1.3426526642215548,
+    "faceMinSide": 134.06318826626568,
+    "sharpness": 262.0660336188786
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 70.9985310856972,
+    "faceBrightness": 77.27326883892495,
+    "faceMinSide": 322.8863829257776,
+    "sharpness": 140.38048585311623
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 141.14182477899558,
+    "faceBrightness": 128.6598060342781,
+    "faceMinSide": 116.85044330856735,
+    "sharpness": 133.52289176479397
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 252.18483765888064,
+    "faceBrightness": 158.65570350749647,
+    "faceMinSide": 398.2901077050692,
+    "sharpness": 237.79857576412593
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 11.205212030152758,
+    "faceBrightness": 156.19759908962286,
+    "faceMinSide": 101.8173053295276,
+    "sharpness": 48.06361015735337
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 233.87778216417732,
+    "faceBrightness": 118.88253645794872,
+    "faceMinSide": 33.55850593396653,
+    "sharpness": 154.46664608141108
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 63.116305116969365,
+    "faceBrightness": 126.70272602534358,
+    "faceMinSide": 259.105976706584,
+    "sharpness": 154.23529397985416
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 51.154714616683776,
+    "faceBrightness": 176.468190824869,
+    "faceMinSide": 24.481729706152226,
+    "sharpness": 57.72064319559319
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 39.38757567066716,
+    "faceBrightness": 211.66217109944512,
+    "faceMinSide": 160.42379802883855,
+    "sharpness": 1.120272615622786
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 216.0233128232967,
+    "faceBrightness": 129.9966565164479,
+    "faceMinSide": 121.68773573423847,
+    "sharpness": 264.0996461942486
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 137.99167445100463,
+    "faceBrightness": 23.331379291076644,
+    "faceMinSide": 263.09252343815996,
+    "sharpness": 222.53128420855714
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 152.53693713783935,
+    "faceBrightness": 92.12233504861018,
+    "faceMinSide": 212.95344979413298,
+    "sharpness": 261.4018130078642
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 38.30093091296523,
+    "faceBrightness": 82.3742682958427,
+    "faceMinSide": 42.51562409129137,
+    "sharpness": 116.28954033321861
+   }
+  },
+  {
+   "expected": [
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 150.44788171770563,
+    "faceBrightness": 249.5807105248615,
+    "faceMinSide": 330.20847945124876,
+    "sharpness": 113.83385146509374
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 38.45094488793402,
+    "faceBrightness": 172.49481217226102,
+    "faceMinSide": 249.92137645534348,
+    "sharpness": 191.39897423649967
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 24.659543952595133,
+    "faceBrightness": 102.63706601651532,
+    "faceMinSide": 187.31911753151127,
+    "sharpness": 71.869188548857
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 76.60712077716292,
+    "faceBrightness": 171.30011646587766,
+    "faceMinSide": 387.77465939855216,
+    "sharpness": 64.50121120676401
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 215.493951823011,
+    "faceBrightness": 33.56203303111796,
+    "faceMinSide": 352.14926993681166,
+    "sharpness": 198.66442150153614
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 37.09228820903636,
+    "faceBrightness": 145.2783827041157,
+    "faceMinSide": 379.08030503509224,
+    "sharpness": 271.17503645877804
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 46.04088710447247,
+    "faceBrightness": 140.84325435515225,
+    "faceMinSide": 93.1361280879663,
+    "sharpness": 278.3717054233573
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 95.95339821312963,
+    "faceBrightness": 145.272039990821,
+    "faceMinSide": 355.94161979465855,
+    "sharpness": 192.47151156674423
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 223.43579606786412,
+    "faceBrightness": 9.704608106265967,
+    "faceMinSide": 176.16300721970933,
+    "sharpness": 71.84676380455346
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 191.5878545630066,
+    "faceBrightness": 82.1516439939574,
+    "faceMinSide": 197.73748238935653,
+    "sharpness": 164.2905597641206
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 31.33748606227738,
+    "faceBrightness": 7.7393250679484655,
+    "faceMinSide": 29.574810904668936,
+    "sharpness": 111.65558176956118
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 133.5537275171725,
+    "faceBrightness": 109.19616282931773,
+    "faceMinSide": 387.5163294509997,
+    "sharpness": 197.32821901155432
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 174.33951520158365,
+    "faceBrightness": 150.52420048387725,
+    "faceMinSide": 351.66749925461426,
+    "sharpness": 103.26320009880786
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 231.84072506759028,
+    "faceBrightness": 195.13808273602325,
+    "faceMinSide": 155.0572352689346,
+    "sharpness": 155.72954594879704
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 192.00926341742726,
+    "faceBrightness": 1.3206107829351965,
+    "faceMinSide": 77.40366566918988,
+    "sharpness": 280.02581769222854
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 207.89035088873663,
+    "faceBrightness": 106.82043098286222,
+    "faceMinSide": 328.0001955205532,
+    "sharpness": 41.02921546277446
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 130.81591361966315,
+    "faceBrightness": 202.2210328149987,
+    "faceMinSide": 25.423052080152033,
+    "sharpness": 188.5385843598872
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 92.59737239033966,
+    "faceBrightness": 50.622892738131576,
+    "faceMinSide": 295.82277980941313,
+    "sharpness": 67.92704480914323
+   }
+  },
+  {
+   "expected": [
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 146.19984299083583,
+    "faceBrightness": 241.77163565975775,
+    "faceMinSide": 88.17429047551568,
+    "sharpness": 103.81843173374354
+   }
+  },
+  {
+   "expected": [
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 113.34194346001388,
+    "faceBrightness": 242.77007013041816,
+    "faceMinSide": 149.22586561991915,
+    "sharpness": 81.45738594263558
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 228.6178335475802,
+    "faceBrightness": 132.8973629016871,
+    "faceMinSide": 392.550005334624,
+    "sharpness": 154.6568007318813
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 223.9379041516615,
+    "faceBrightness": 108.79562347824587,
+    "faceMinSide": 302.251618921715,
+    "sharpness": 174.19585915584676
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 109.64919978479658,
+    "faceBrightness": 17.522414791074688,
+    "faceMinSide": 176.4255369646176,
+    "sharpness": 276.82787285054025
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 205.53998255183774,
+    "faceBrightness": 64.00480789951332,
+    "faceMinSide": 217.41563155358642,
+    "sharpness": 285.2814586745549
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 247.74798065770293,
+    "faceBrightness": 160.55365662425191,
+    "faceMinSide": 277.0590559994655,
+    "sharpness": 215.12577128433688
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 12.92953409442898,
+    "faceBrightness": 51.74249681444663,
+    "faceMinSide": 146.41895450030344,
+    "sharpness": 119.48266790381116
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 28.66346408060764,
+    "faceBrightness": 214.24304837538935,
+    "faceMinSide": 100.9051140906289,
+    "sharpness": 274.6393191371725
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 168.11512668531114,
+    "faceBrightness": 151.64464197451105,
+    "faceMinSide": 249.43602962040882,
+    "sharpness": 143.75894846688743
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 160.16571799055126,
+    "faceBrightness": 118.78920894058686,
+    "faceMinSide": 136.53060653777132,
+    "sharpness": 288.4052534209371
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 104.9367899919836,
+    "faceBrightness": 15.775681629875406,
+    "faceMinSide": 261.385949881891,
+    "sharpness": 55.16681895290735
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 28.867262893931866,
+    "faceBrightness": 186.14725849552656,
+    "faceMinSide": 310.3314336066181,
+    "sharpness": 244.56653648753152
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 133.4425590086702,
+    "faceBrightness": 223.81129849563104,
+    "faceMinSide": 367.07484738179727,
+    "sharpness": 240.61097339918513
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY",
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 5.1549712058174535,
+    "faceBrightness": 7.7236526525585045,
+    "faceMinSide": 367.9414653382783,
+    "sharpness": 13.995671386166153
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 144.5992336882759,
+    "faceBrightness": 47.81335026077147,
+    "faceMinSide": 116.05209762193343,
+    "sharpness": 74.57093196269486
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 172.8577956846639,
+    "faceBrightness": 42.332844027040345,
+    "faceMinSide": 34.814619592557236,
+    "sharpness": 177.11636035045552
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 137.2910768686974,
+    "faceBrightness": 239.27702815047655,
+    "faceMinSide": 28.00863468867861,
+    "sharpness": 93.17105911595847
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 48.76943342164883,
+    "faceBrightness": 155.7414503314492,
+    "faceMinSide": 328.4032130437653,
+    "sharpness": 197.40782448351774
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 244.8180838416749,
+    "faceBrightness": 204.42442329842768,
+    "faceMinSide": 238.27000433796627,
+    "sharpness": 11.905925537700002
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 81.09081545488198,
+    "faceBrightness": 86.35832126195571,
+    "faceMinSide": 344.5234471099012,
+    "sharpness": 15.21289378981836
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 79.99897536057219,
+    "faceBrightness": 203.351834718415,
+    "faceMinSide": 62.83245685469059,
+    "sharpness": 187.98354579843632
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 195.5490849682296,
+    "faceBrightness": 32.93017507595282,
+    "faceMinSide": 347.8675092691192,
+    "sharpness": 239.1380738538389
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 162.88124133563625,
+    "faceBrightness": 146.27850077212338,
+    "faceMinSide": 355.3958735627289,
+    "sharpness": 59.18477094952396
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 161.14845479327724,
+    "faceBrightness": 168.60382255881206,
+    "faceMinSide": 251.54701784718793,
+    "sharpness": 28.873703288413044
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 184.12206989627123,
+    "faceBrightness": 83.42789302282719,
+    "faceMinSide": 333.0764858207654,
+    "sharpness": 241.05380973909848
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 6.809099272002581,
+    "faceBrightness": 41.18564337148481,
+    "faceMinSide": 349.56388727749527,
+    "sharpness": 267.88432745723685
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 240.92515510074443,
+    "faceBrightness": 143.74597968810266,
+    "faceMinSide": 267.30682850044684,
+    "sharpness": 64.402881823129
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 167.59719788403706,
+    "faceBrightness": 116.4100627402767,
+    "faceMinSide": 164.14145721597572,
+    "sharpness": 75.83236511529202
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 168.92378651163472,
+    "faceBrightness": 34.09890315382329,
+    "faceMinSide": 58.41760778477033,
+    "sharpness": 114.17542905016282
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 137.57802303159582,
+    "faceBrightness": 94.78960795747666,
+    "faceMinSide": 335.60996226000987,
+    "sharpness": 113.05613442263474
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 116.64355302524544,
+    "faceBrightness": 84.1123322370156,
+    "faceMinSide": 101.72195626247556,
+    "sharpness": 74.22287748503126
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 76.4219375870778,
+    "faceBrightness": 147.65891647945983,
+    "faceMinSide": 50.9819549149779,
+    "sharpness": 225.8196409101017
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 33.96769379916796,
+    "faceBrightness": 33.42514201428678,
+    "faceMinSide": 49.46769749338107,
+    "sharpness": 228.95428542044436
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 68.65729641671457,
+    "faceBrightness": 231.13005317706555,
+    "faceMinSide": 69.66001340676513,
+    "sharpness": 24.37869333479714
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 47.7215635678833,
+    "faceBrightness": 158.08048222650936,
+    "faceMinSide": 136.4360200986069,
+    "sharpness": 249.83829300062027
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 181.27479606511608,
+    "faceBrightness": 95.72037433996324,
+    "faceMinSide": 185.22909670310378,
+    "sharpness": 265.176739416644
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 210.5705293340438,
+    "faceBrightness": 198.00074863663787,
+    "faceMinSide": 56.78692935785786,
+    "sharpness": 218.19743302156317
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 132.28793968537522,
+    "faceBrightness": 16.374060042356422,
+    "faceMinSide": 276.1963763653803,
+    "sharpness": 111.21983844787576
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 136.7106108067399,
+    "faceBrightness": 67.89049278630061,
+    "faceMinSide": 307.8347644252368,
+    "sharpness": 57.25146104690315
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 46.98890428095663,
+    "faceBrightness": 32.06408697121314,
+    "faceMinSide": 304.3659939012093,
+    "sharpness": 268.97601922775385
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 254.176647082985,
+    "faceBrightness": 183.84806191154425,
+    "faceMinSide": 323.8240491274943,
+    "sharpness": 193.3564869070424
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 100.72989987764142,
+    "faceBrightness": 198.1645313085614,
+    "faceMinSide": 376.8883843025348,
+    "sharpness": 252.90752005247586
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 193.21111945218914,
+    "faceBrightness": 193.6710886466055,
+    "faceMinSide": 263.66706203172976,
+    "sharpness": 55.33369273397367
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 107.04158775433504,
+    "faceBrightness": 96.43598384165938,
+    "faceMinSide": 294.0921811811932,
+    "sharpness": 133.4397073280337
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 98.8172529454415,
+    "faceBrightness": 138.30431877646672,
+    "faceMinSide": 32.66890934227371,
+    "sharpness": 253.29603492344788
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 211.81337172005792,
+    "faceBrightness": 97.27252169659091,
+    "faceMinSide": 228.25093194109476,
+    "sharpness": 216.49206555589865
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 193.89519047749647,
+    "faceBrightness": 35.14311935923243,
+    "faceMinSide": 369.3960715960471,
+    "sharpness": 116.22968919319334
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 210.45746707651026,
+    "faceBrightness": 181.73229739567356,
+    "faceMinSide": 397.3205663244703,
+    "sharpness": 44.396444628619406
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY",
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 251.90725337086607,
+    "faceBrightness": 23.411527853660413,
+    "faceMinSide": 369.8173390986172,
+    "sharpness": 37.0144242832723
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 113.79962425385683,
+    "faceBrightness": 146.61299812639984,
+    "faceMinSide": 64.36746433860355,
+    "sharpness": 53.04226774106881
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 55.38468580846923,
+    "faceBrightness": 233.17907919777946,
+    "faceMinSide": 305.14903270457654,
+    "sharpness": 57.16717444743401
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 8.30237329452421,
+    "faceBrightness": 120.71765987807717,
+    "faceMinSide": 312.2621762709231,
+    "sharpness": 20.2810575822182
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 116.02945820386196,
+    "faceBrightness": 183.53585198033676,
+    "faceMinSide": 139.24806843089914,
+    "sharpness": 93.66920225250871
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 233.66260341821777,
+    "faceBrightness": 226.61832321062485,
+    "faceMinSide": 41.57425770930838,
+    "sharpness": 298.60849782869906
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 31.851127455304752,
+    "faceBrightness": 57.93077273290511,
+    "faceMinSide": 113.69870142798273,
+    "sharpness": 118.2330764174904
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 44.957614698872426,
+    "faceBrightness": 31.399082296929375,
+    "faceMinSide": 32.549091372979554,
+    "sharpness": 151.0009343959221
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 170.8154627534146,
+    "faceBrightness": 46.84439786016358,
+    "faceMinSide": 346.98075857389597,
+    "sharpness": 145.2728305901794
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 131.6211028152907,
+    "faceBrightness": 72.15298130489782,
+    "faceMinSide": 121.0286535240314,
+    "sharpness": 158.08116001501716
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 201.65751868648493,
+    "faceBrightness": 100.87904736019965,
+    "faceMinSide": 258.8427644846777,
+    "sharpness": 160.86242386238035
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 28.863868399420888,
+    "faceBrightness": 34.75872482859777,
+    "faceMinSide": 351.90623067536006,
+    "sharpness": 53.8113791064619
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 247.32643126345369,
+    "faceBrightness": 58.82013148678111,
+    "faceMinSide": 392.24675757036056,
+    "sharpness": 282.47739085677534
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 233.3137551984042,
+    "faceBrightness": 126.83318627597639,
+    "faceMinSide": 98.97071350689352,
+    "sharpness": 151.94280485643924
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 16.93154571833614,
+    "faceBrightness": 152.9935481087605,
+    "faceMinSide": 35.40096676001507,
+    "sharpness": 94.60524433031442
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 194.0446780227359,
+    "faceBrightness": 224.61854185165308,
+    "faceMinSide": 109.88921903428826,
+    "sharpness": 139.51903622926213
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 216.6718023748439,
+    "faceBrightness": 180.46879789269465,
+    "faceMinSide": 335.0125784334617,
+    "sharpness": 228.32093175879373
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 42.748384339179125,
+    "faceBrightness": 76.91934820181463,
+    "faceMinSide": 278.96114247994177,
+    "sharpness": 220.70491779408033
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 152.14392352581095,
+    "faceBrightness": 234.46124213759214,
+    "faceMinSide": 307.4794920791996,
+    "sharpness": 49.75118873059837
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 131.18891611228784,
+    "faceBrightness": 39.55821934415042,
+    "faceMinSide": 145.1849628912936,
+    "sharpness": 280.99294699570527
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 204.93498243901377,
+    "faceBrightness": 146.72089576196538,
+    "faceMinSide": 54.790547822169714,
+    "sharpness": 289.62831272537215
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 164.13877479713474,
+    "faceBrightness": 179.22470122521997,
+    "faceMinSide": 127.13051908612708,
+    "sharpness": 240.5389880005616
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 176.49088784017928,
+    "faceBrightness": 105.8475505659924,
+    "faceMinSide": 381.21386966467213,
+    "sharpness": 130.0474014285729
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 53.3045390053471,
+    "faceBrightness": 170.7625489474135,
+    "faceMinSide": 337.321016334355,
+    "sharpness": 100.5228060101383
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 185.59972668828925,
+    "faceBrightness": 16.655312543293306,
+    "faceMinSide": 229.64598998809555,
+    "sharpness": 230.75151056043987
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 104.31306835175161,
+    "faceBrightness": 119.51079912709936,
+    "faceMinSide": 25.864341241191262,
+    "sharpness": 287.5050086985873
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 21.613263157096217,
+    "faceBrightness": 186.36645810743215,
+    "faceMinSide": 293.76896732973313,
+    "sharpness": 156.98966098982748
+   }
+  },
+  {
+   "expected": [
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 10.099422412601124,
+    "faceBrightness": 237.68904238574913,
+    "faceMinSide": 233.8609108518916,
+    "sharpness": 167.4326078548763
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 18.911079943438782,
+    "faceBrightness": 140.44047257340415,
+    "faceMinSide": 192.07146436143492,
+    "sharpness": 189.3218736480098
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 224.06617561065167,
+    "faceBrightness": 49.86504073089624,
+    "faceMinSide": 245.42678941054533,
+    "sharpness": 66.6590655681793
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 180.36542343627153,
+    "faceBrightness": 191.32315497099682,
+    "faceMinSide": 95.18000094108086,
+    "sharpness": 136.28722560194151
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 158.19828560355495,
+    "faceBrightness": 118.78312442201882,
+    "faceMinSide": 230.31442225009343,
+    "sharpness": 242.1137240779171
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 103.5628245529646,
+    "faceBrightness": 163.66623351038146,
+    "faceMinSide": 331.18832347319574,
+    "sharpness": 203.42749080388896
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 97.00968980913382,
+    "faceBrightness": 189.79452510077297,
+    "faceMinSide": 232.1629140754776,
+    "sharpness": 118.82479919290115
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 86.19830552390077,
+    "faceBrightness": 128.43222861053465,
+    "faceMinSide": 197.31603864138899,
+    "sharpness": 226.6371269993555
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 200.23630268817155,
+    "faceBrightness": 215.40592067199455,
+    "faceMinSide": 334.1911967703808,
+    "sharpness": 114.28877823987084
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 99.39859298986848,
+    "faceBrightness": 8.769373563963772,
+    "faceMinSide": 189.9697530329476,
+    "sharpness": 213.86728191894832
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 169.5084158161546,
+    "faceBrightness": 142.24558568696645,
+    "faceMinSide": 346.92680075450806,
+    "sharpness": 173.8618072555078
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 46.78834048763311,
+    "faceBrightness": 107.26047418003202,
+    "faceMinSide": 277.5152201502172,
+    "sharpness": 175.0794753141373
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 254.75998264735304,
+    "faceBrightness": 109.83995578325897,
+    "faceMinSide": 131.2039733516292,
+    "sharpness": 87.87665311035902
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 148.26407357884213,
+    "faceBrightness": 94.76502877574546,
+    "faceMinSide": 153.9697379138951,
+    "sharpness": 134.21378454578056
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 68.05979122069287,
+    "faceBrightness": 96.17038015465586,
+    "faceMinSide": 380.20146020080875,
+    "sharpness": 266.7218681155557
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 18.689312821561504,
+    "faceBrightness": 174.81299251512993,
+    "faceMinSide": 356.0714696535318,
+    "sharpness": 148.15000167424768
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 50.49537584866153,
+    "faceBrightness": 126.10437410830463,
+    "faceMinSide": 349.29192481677427,
+    "sharpness": 93.8895487850777
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 120.78636333243787,
+    "faceBrightness": 211.03270820779315,
+    "faceMinSide": 179.69219663596,
+    "sharpness": 248.41467518903656
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 139.2016890280157,
+    "faceBrightness": 95.20586674569813,
+    "faceMinSide": 311.8060664478357,
+    "sharpness": 137.42005971797192
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 196.4810652913435,
+    "faceBrightness": 180.1648366874615,
+    "faceMinSide": 96.509491520607,
+    "sharpness": 94.96845746402032
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 113.52436117830796,
+    "faceBrightness": 208.44463360304417,
+    "faceMinSide": 41.549091412196724,
+    "sharpness": 219.84784201582454
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 164.05611887516605,
+    "faceBrightness": 62.771733205948955,
+    "faceMinSide": 43.73248688714321,
+    "sharpness": 204.8739766336647
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 121.51694075653023,
+    "faceBrightness": 65.8243944197998,
+    "faceMinSide": 163.11655344565153,
+    "sharpness": 191.14905611636848
+   }
+  },
+  {
+   "expected": [
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 245.32302417663516,
+    "faceBrightness": 51.80779960167732,
+    "faceMinSide": 219.37640083310532,
+    "sharpness": 189.30395472923834
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 17.206446444863907,
+    "faceBrightness": 65.35965770583721,
+    "faceMinSide": 129.87246878247547,
+    "sharpness": 91.80603953024404
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 49.87097552528061,
+    "faceBrightness": 180.93956885463638,
+    "faceMinSide": 180.71070690257147,
+    "sharpness": 231.5508933950145
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 124.45992464231747,
+    "faceBrightness": 195.90506411446856,
+    "faceMinSide": 72.0341229626664,
+    "sharpness": 96.42838212047108
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 195.76123714206716,
+    "faceBrightness": 158.33122905609417,
+    "faceMinSide": 370.8099893274607,
+    "sharpness": 196.91512977808102
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 111.59345438004897,
+    "faceBrightness": 65.53714244055844,
+    "faceMinSide": 305.0981341233258,
+    "sharpness": 103.15143750431808
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 163.15493024982393,
+    "faceBrightness": 112.53970973607862,
+    "faceMinSide": 205.91392869309848,
+    "sharpness": 42.516831127175735
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "IMAGE_BLURRY",
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 72.24950836635428,
+    "faceBrightness": 44.2989601908843,
+    "faceMinSide": 71.57151189372229,
+    "sharpness": 41.4113664176865
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY",
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 42.087199041186146,
+    "faceBrightness": 46.8534751616965,
+    "faceMinSide": 385.4495244541881,
+    "sharpness": 7.73738777863846
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 41.54522472794245,
+    "faceBrightness": 116.83417123830485,
+    "faceMinSide": 200.25224955837268,
+    "sharpness": 4.521833559125
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 157.3678524325858,
+    "faceBrightness": 46.9371414766122,
+    "faceMinSide": 122.4632846119719,
+    "sharpness": 237.7321817281193
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 41.03331331773273,
+    "faceBrightness": 208.29558148747344,
+    "faceMinSide": 174.39866255873693,
+    "sharpness": 125.27867077079095
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 12.609066781459491,
+    "faceBrightness": 170.42210052361446,
+    "faceMinSide": 371.04788554638986,
+    "sharpness": 268.04725717836305
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 54.52705349332896,
+    "faceBrightness": 196.91250670148412,
+    "faceMinSide": 272.05724082657673,
+    "sharpness": 180.10430470920275
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 80.37647394010047,
+    "faceBrightness": 29.161070805676935,
+    "faceMinSide": 382.2752839511851,
+    "sharpness": 265.8591449292248
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 252.40135910085496,
+    "faceBrightness": 233.34916040032584,
+    "faceMinSide": 32.32879178730482,
+    "sharpness": 249.28416378242142
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 145.3878508772979,
+    "faceBrightness": 172.9934110415087,
+    "faceMinSide": 252.53150670386432,
+    "sharpness": 199.79567365463362
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 130.78369618330615,
+    "faceBrightness": 85.61013999527074,
+    "faceMinSide": 381.9207063120931,
+    "sharpness": 182.35836861854597
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 107.36804101796403,
+    "faceBrightness": 176.94987442960607,
+    "faceMinSide": 27.091892454858108,
+    "sharpness": 217.23789144741735
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 19.76198228301423,
+    "faceBrightness": 85.85457258585865,
+    "faceMinSide": 343.56281437811236,
+    "sharpness": 226.6578287550898
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 114.11650967625276,
+    "faceBrightness": 77.49909739804433,
+    "faceMinSide": 70.24474943497299,
+    "sharpness": 55.28166880044204
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 173.51785592717516,
+    "faceBrightness": 229.13934407599083,
+    "faceMinSide": 372.6386997502333,
+    "sharpness": 83.52536936387457
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 200.6766773267462,
+    "faceBrightness": 0.8355691879795085,
+    "faceMinSide": 344.3273077075756,
+    "sharpness": 120.97601840640728
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 175.01380574944525,
+    "faceBrightness": 203.87035756253698,
+    "faceMinSide": 113.2808234632804,
+    "sharpness": 42.74406172875212
+   }
+  },
+  {
+   "expected": [
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 68.4771836485281,
+    "faceBrightness": 239.5010570154041,
+    "faceMinSide": 100.7177763203072,
+    "sharpness": 80.27454441615916
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 29.985452860499052,
+    "faceBrightness": 207.83414664799724,
+    "faceMinSide": 286.91423365666543,
+    "sharpness": 38.86597399295714
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 215.88851156610124,
+    "faceBrightness": 140.27002912732266,
+    "faceMinSide": 216.09562817668913,
+    "sharpness": 10.565287970168914
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 155.06507146159527,
+    "faceBrightness": 194.99673116514646,
+    "faceMinSide": 52.07143452752725,
+    "sharpness": 82.27697381716229
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 219.9008477548892,
+    "faceBrightness": 115.95113170769572,
+    "faceMinSide": 138.86282448788586,
+    "sharpness": 188.67116383623457
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 188.8093085066212,
+    "faceBrightness": 162.09690954280447,
+    "faceMinSide": 131.31716294919278,
+    "sharpness": 227.31918094569642
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 98.809667486183,
+    "faceBrightness": 178.0986546685013,
+    "faceMinSide": 163.73941320572894,
+    "sharpness": 217.47630567912435
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 52.208355349344046,
+    "faceBrightness": 181.96810099949946,
+    "faceMinSide": 30.051847520798376,
+    "sharpness": 288.8739955140588
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 219.27148095645407,
+    "faceBrightness": 119.66777518154751,
+    "faceMinSide": 297.7067411514368,
+    "sharpness": 83.60500907214178
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 19.639402996941673,
+    "faceBrightness": 77.90023346157345,
+    "faceMinSide": 190.26739912077474,
+    "sharpness": 86.40197185207367
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 16.081757223034593,
+    "faceBrightness": 44.10712373377654,
+    "faceMinSide": 103.41212026232816,
+    "sharpness": 81.33186879138022
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 235.24457951474534,
+    "faceBrightness": 188.38648032654342,
+    "faceMinSide": 196.99988192940882,
+    "sharpness": 64.31883932934902
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 19.152677377943796,
+    "faceBrightness": 129.21504453541496,
+    "faceMinSide": 123.73418589496436,
+    "sharpness": 171.67448723296067
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 205.17552712803985,
+    "faceBrightness": 120.90876964736273,
+    "faceMinSide": 67.45226530113952,
+    "sharpness": 265.43383737014557
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 221.10185466764275,
+    "faceBrightness": 220.6545483401011,
+    "faceMinSide": 45.30068301417835,
+    "sharpness": 178.44394097407724
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 193.81071742025753,
+    "faceBrightness": 94.09621106684786,
+    "faceMinSide": 22.174523161896367,
+    "sharpness": 156.51603134969264
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL"
+   ],
+   "metrics": {
+    "bgBrightness": 119.73683674689421,
+    "faceBrightness": 207.22391025715282,
+    "faceMinSide": 47.82321878887112,
+    "sharpness": 79.47796865248044
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 10.639124954569276,
+    "faceBrightness": 81.57211889255095,
+    "faceMinSide": 192.1971221668489,
+    "sharpness": 290.5675944233058
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 144.8043909792101,
+    "faceBrightness": 20.882423330409228,
+    "faceMinSide": 169.03631694249867,
+    "sharpness": 46.0120684708892
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 82.52535971800161,
+    "faceBrightness": 165.0142096270825,
+    "faceMinSide": 382.35873410219216,
+    "sharpness": 173.82227228291362
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 204.70848541780967,
+    "faceBrightness": 150.26763811470784,
+    "faceMinSide": 237.02668564235233,
+    "sharpness": 225.67335409245482
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 125.18864101326251,
+    "faceBrightness": 148.59519482987255,
+    "faceMinSide": 229.17885857354753,
+    "sharpness": 59.443216941309316
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 34.44736183683637,
+    "faceBrightness": 208.32493832103515,
+    "faceMinSide": 83.05550233669719,
+    "sharpness": 185.74975534814376
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 68.86179150899399,
+    "faceBrightness": 102.7694870265459,
+    "faceMinSide": 227.07942742244217,
+    "sharpness": 220.10613983798143
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 142.58968154772055,
+    "faceBrightness": 175.09839516929628,
+    "faceMinSide": 161.46655605464193,
+    "sharpness": 162.50955565113284
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 25.8296748226647,
+    "faceBrightness": 235.58422712656207,
+    "faceMinSide": 60.66951329721385,
+    "sharpness": 245.36591797342993
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 232.12107452254867,
+    "faceBrightness": 216.53456705714405,
+    "faceMinSide": 114.81739559348895,
+    "sharpness": 52.10435649297386
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 119.7308402567802,
+    "faceBrightness": 49.086126327350236,
+    "faceMinSide": 36.82402662641478,
+    "sharpness": 99.72582418938818
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY",
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 124.19246677774973,
+    "faceBrightness": 43.67617381284691,
+    "faceMinSide": 370.20436236852817,
+    "sharpness": 21.051972495087913
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 35.989871617080226,
+    "faceBrightness": 111.60993982961983,
+    "faceMinSide": 219.13318400986722,
+    "sharpness": 223.65038489825912
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 29.667814741367103,
+    "faceBrightness": 191.43414736711938,
+    "faceMinSide": 154.37251128591885,
+    "sharpness": 294.6279354804594
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 3.2439695447251586,
+    "faceBrightness": 199.25610293839586,
+    "faceMinSide": 327.11948795881614,
+    "sharpness": 93.27793919444505
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 168.74767756416531,
+    "faceBrightness": 116.21640189271419,
+    "faceMinSide": 351.082658526366,
+    "sharpness": 48.693097141580296
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 72.5562701956106,
+    "faceBrightness": 35.47522086818282,
+    "faceMinSide": 212.9904359329581,
+    "sharpness": 49.6193302672187
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 118.52323870071886,
+    "faceBrightness": 33.1767791501899,
+    "faceMinSide": 39.90886766672918,
+    "sharpness": 64.9634301330116
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 8.647317373500602,
+    "faceBrightness": 71.62411048124622,
+    "faceMinSide": 155.4737731502162,
+    "sharpness": 176.04967461014138
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 103.15985052374641,
+    "faceBrightness": 65.23873082988916,
+    "faceMinSide": 145.82186139153922,
+    "sharpness": 226.55421123889715
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 234.10746901687415,
+    "faceBrightness": 226.21665364711058,
+    "faceMinSide": 306.8902645778013,
+    "sharpness": 122.0043852133
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 35.578459484715,
+    "faceBrightness": 64.54483063224826,
+    "faceMinSide": 138.00126250557113,
+    "sharpness": 220.78909592658295
+   }
+  },
+  {
+   "expected": [
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 37.20488735331548,
+    "faceBrightness": 238.57567747301314,
+    "faceMinSide": 186.39479569837007,
+    "sharpness": 180.74172870024486
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 248.0278020614325,
+    "faceBrightness": 33.585870892785934,
+    "faceMinSide": 290.6978166240579,
+    "sharpness": 142.63935146086948
+   }
+  },
+  {
+   "expected": [
+    "IMAGE_BLURRY"
+   ],
+   "metrics": {
+    "bgBrightness": 26.289010940819832,
+    "faceBrightness": 230.96763174879985,
+    "faceMinSide": 284.3922004137797,
+    "sharpness": 38.65760272912839
+   }
+  },
+  {
+   "expected": [
+    "FACE_TOO_SMALL",
+    "OVEREXPOSED"
+   ],
+   "metrics": {
+    "bgBrightness": 8.421242777171654,
+    "faceBrightness": 239.17958585126308,
+    "faceMinSide": 55.21050918594804,
+    "sharpness": 99.46529866332261
+   }
+  },
+  {
+   "expected": [
+    "LOW_LIGHT",
+    "EXCESSIVE_BACKLIGHT"
+   ],
+   "metrics": {
+    "bgBrightness": 144.99088998427027,
+    "faceBrightness": 17.098167720665803,
+    "faceMinSide": 368.9187516104769,
+    "sharpness": 183.48347360853796
+   }
+  },
+  {
+   "expected": [],
+   "metrics": {
+    "bgBrightness": 173.047869781936,
+    "faceBrightness": 187.98690297531638,
+    "faceMinSide": 194.3404745569441,
+    "sharpness": 169.19536466040418
+   }
+  }
+ ],
+ "quality_defaults": {
+  "backlight_face_ceiling": 105.0,
+  "max_backlight_diff": 70.0,
+  "max_face_brightness": 235.0,
+  "min_face_brightness": 50.0,
+  "min_face_px": 80,
+  "min_sharpness": 45.0
+ }
+}

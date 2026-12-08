@@ -1,7 +1,7 @@
 import { appState, dom, say, setStatus } from "./state.js";
 import { setLiveCapture } from "./face_match.js";
-import { postChallengeVerification, postPassiveGate } from "./liveness_api.js";
-import { padState } from "./passive.js";
+import { neutralHash, postChallengeStep, postChallengeVerification, postPassiveGate, newKycSessionId } from "./liveness_api.js";
+import { applyPadResult, clearPadBar } from "./passive.js";
 
 const RELAXED_OTHER = new Set(["OPEN_MOUTH", "TURN_LEFT", "TURN_RIGHT", "NOD_UP"]);
 
@@ -22,7 +22,9 @@ export function renderChallengePills() {
   }
   dom.challengeSteps.innerHTML = liveness.challenges.map((ch, i) => {
     let cls = "step-pill", prefix = `${i + 1}. `;
-    if (liveness.phase === "DONE" || i < liveness.stepIdx) { cls += " done"; prefix = "✓ "; }
+    const st = liveness.stepState?.[i];
+    if (liveness.phase === "DONE" || st === "accepted" || st === "local") { cls += " done"; prefix = "✓ "; }
+    else if (st === "uploading") { cls += " done"; prefix = "… "; }
     else if (liveness.phase === "CHALLENGE" && i === liveness.stepIdx) {
       cls += liveness.pausedReason ? " paused" : " active";
       if (liveness.pausedReason) prefix = "⏸ ";
@@ -42,7 +44,6 @@ export function resetLiveness(msg = "Passive anti-spoofing runs automatically fi
 export function getChallengeBlocker(nFaces, quality, activeCode = null) {
   if (nFaces === 0) return "Position your face within the frame.";
   if (nFaces > 1) return "Make sure only your face is visible.";
-  if (padState.spoofFlag) return "We couldn't verify you. Make sure you are directly in front of the camera.";
   if (appState.flags.covered_lower_face?.flag) return "Make sure your face is not covered.";
   const otherProb = appState.lastProbs ? (appState.lastProbs[appState.labels.indexOf("other_occlusion")] ?? 0) : 0;
   const otherHit = (activeCode && RELAXED_OTHER.has(activeCode))
@@ -75,6 +76,7 @@ export function setChallengePaused(reason) {
 function showVerdict(res, previewUrl) {
   const ok = res.status === "SUCCESSFUL";
   liveness.phase = "DONE";
+  liveness.verdictOk = ok;
   if (timerId) { clearInterval(timerId); timerId = null; }
   renderChallengePills();
   dom.challengeTimer.textContent = ok ? "Verified" : res.status;
@@ -83,7 +85,7 @@ function showVerdict(res, previewUrl) {
   dom.verdictTitle.textContent = `${res.status}: ${res.user_message}`;
   const pad = res.passive_pad || res.details?.passive_pad;
   const padTxt = pad ? ` | Live: ${((pad.live_score ?? pad.mean_live_score ?? 0) * 100).toFixed(1)}% (${pad.band})` : "";
-  dom.verdictSub.textContent = `Reason: ${res.reason_code}${padTxt} | Model: ${res.model_version}`;
+  dom.verdictSub.textContent = `Reason: ${res.reason_code}${padTxt} | Model: ${res.model_version || "-"}`;
   if (previewUrl) { dom.verdictSelfie.src = previewUrl; dom.verdictSelfie.hidden = false; }
   dom.verdictJson.textContent = JSON.stringify(res, null, 2);
   if (ok) setLiveCapture(res, previewUrl);
@@ -91,16 +93,27 @@ function showVerdict(res, previewUrl) {
 }
 
 export async function beginLivenessSession(ensureCameraFn, hasTrackerFn) {
+  // Ignore a second click only while a request is in flight; any other state restarts cleanly.
+  if (liveness && (liveness.phase === "PASSIVE_CHECK" || liveness.phase === "VERIFYING")) return;
   dom.verdictBox.hidden = true;
   if (!appState.running) { await ensureCameraFn(); if (!appState.running) return; }
   if (!hasTrackerFn()) { setStatus("FaceLandmarker is still loading."); return; }
+  resetLiveness();
+  clearPadBar();
+  dom.verdictSelfie.hidden = true;
+  dom.verdictSelfie.removeAttribute("src");
+  dom.verdictJson.textContent = "";
+  dom.verdictTitle.textContent = "";
+  dom.verdictSub.textContent = "";
   dom.startLiveness.disabled = true;
   liveness = {
+    kycSessionId: newKycSessionId(),
     sessionId: null, nonce: null, expiresAtMs: 0, challenges: [], phase: "NEUTRAL", pausedReason: null,
     neutralStreak: 0, neutralCanvas: null, neutralBox: null, pitchOffset: 0,
     stepIdx: 0, stepStartedAt: 0, stepTrace: [], stepPulsePhase: 0, stepHoldStreak: 0,
     stepSawNeutral: false,
-    completedSteps: [], stepFrames: [], frameGroups: [], neutralBlob: null, awaitReturn: false, submitting: false,
+    completedSteps: [], stepFrames: [], frameGroups: [], neutralBlob: null, neutralSha: null, awaitReturn: false, submitting: false,
+    stepState: [], stepUploads: [],
   };
   dom.cancelLiveness.hidden = false;
   dom.challengeTimer.textContent = "Capturing...";
@@ -113,16 +126,29 @@ export async function runInternalPassiveGate() {
   dom.challengeTimer.textContent = "Checking...";
   dom.challengeProgress.style.width = "100%";
   say("Checking liveness...", true);
+  const attempt = liveness;
   try {
-    const { result, previewUrl, blob } = await postPassiveGate(liveness.neutralCanvas, liveness.neutralBox);
+    const { result, previewUrl, blob } = await postPassiveGate(attempt.neutralCanvas, attempt.kycSessionId);
+    if (liveness !== attempt) { URL.revokeObjectURL(previewUrl); return; }
+    if (result.passive_pad) applyPadResult(result.passive_pad);
     liveness.neutralBlob = blob;
+    liveness.neutralSha = await neutralHash(blob);
     if (result.status === "RECAPTURE") {
-      liveness.phase = "NEUTRAL"; liveness.neutralStreak = 0; liveness.neutralCanvas = null;
+      // The server rejected the frame (position, quality, occlusion). Say why, pause briefly so the user can
+      // adjust, and stop after a few tries instead of looping silently.
+      URL.revokeObjectURL(previewUrl);
+      liveness.recaptures = (liveness.recaptures || 0) + 1;
+      if (liveness.recaptures >= 4) { showVerdict(result, null); return; }
+      Object.assign(liveness, { phase: "NEUTRAL", neutralStreak: 0, neutralCanvas: null, lastNeutral: null,
+                                cooldownUntil: performance.now() + 1500 });
       say(result.user_message, false);
-      dom.challengeHint.textContent = `${result.user_message} Hold still to recapture.`;
+      dom.challengeProgress.style.width = "0%";
+      dom.challengeTimer.textContent = `Retake ${liveness.recaptures}/3`;
+      dom.challengeHint.textContent = `${result.user_message} (${result.reason_code}) Adjust, then hold still to retake.`;
       return;
     }
     if (result.status === "STEP_UP_REQUIRED" && result.step_up_session) {
+      URL.revokeObjectURL(previewUrl);
       const s = result.step_up_session;
       Object.assign(liveness, { sessionId: s.session_id, nonce: s.nonce, challenges: s.challenges, expiresAtMs: Date.now() + (s.expires_in_sec || 60) * 1000, phase: "CHALLENGE", stepIdx: 0, stepStartedAt: performance.now() });
       renderChallengePills();
@@ -137,17 +163,61 @@ export async function runInternalPassiveGate() {
       return;
     }
     showVerdict(result, previewUrl);
-  } catch (e) { say("Liveness check error: " + e.message, false); resetLiveness("Liveness check error."); }
+  } catch (e) { if (liveness !== attempt) return; say("Liveness check error: " + e.message, false); resetLiveness("Liveness check error."); }
+}
+
+// ---- streamed steps ------------------------------------------------------------------------------
+// Each challenge is uploaded the moment it is done and measured by the server while the user does the next one,
+// so the wait after the last move is one small upload, not every frame of every challenge.
+function startStep(idx) {
+  Object.assign(liveness, {
+    phase: "CHALLENGE", stepIdx: idx, stepStartedAt: performance.now(), stepTrace: [], stepFrames: [],
+    awaitReturn: false, stepPulsePhase: 0, stepHoldStreak: 0, stepSawNeutral: false,
+  });
+  renderChallengePills();
+}
+
+const nextStep = () => liveness.challenges.findIndex((_, i) => !liveness.stepState[i] || liveness.stepState[i] === "retry");
+
+export function completeStep(idx, group) {
+  const attempt = liveness;
+  attempt.frameGroups[idx] = group;
+  attempt.stepState[idx] = "uploading";
+  attempt.stepUploads[idx] = postChallengeStep(attempt, idx)
+    .then(res => {
+      if (liveness !== attempt) return;
+      if (res.status === "STEP_ACCEPTED") attempt.stepState[idx] = "accepted";
+      else if (res.status === "STEP_RETRY") { attempt.stepState[idx] = "retry"; attempt.retryMessage = res.user_message; }
+      else { attempt.stepState[idx] = "failed"; attempt.stepFailure = res; }
+      renderChallengePills();
+    })
+    .catch(() => { if (liveness === attempt) attempt.stepState[idx] = "local"; });  // network: send it in the final
+  const next = nextStep();
+  if (next >= 0) startStep(next);
+  else submitLivenessEvidence();
 }
 
 export async function submitLivenessEvidence() {
   if (!liveness || liveness.submitting) return;
   liveness.submitting = true; liveness.phase = "VERIFYING";
-  if (timerId) { clearInterval(timerId); timerId = null; }
   dom.challengeTimer.textContent = "Verifying..."; dom.challengeProgress.style.width = "100%";
   say("Verifying liveness on server...", true);
+  const attempt = liveness;
+  await Promise.allSettled(attempt.stepUploads);
+  if (liveness !== attempt) return;
+  if (attempt.stepFailure) { showVerdict(attempt.stepFailure, null); return; }
+  const redo = nextStep();
+  if (redo >= 0) {
+    // The server could not confirm a step: do just that one again.
+    attempt.submitting = false;
+    say(attempt.retryMessage || "Let's try that one again.", false);
+    startStep(redo);
+    return;
+  }
+  if (timerId) { clearInterval(timerId); timerId = null; }
   try {
-    const { result, previewUrl } = await postChallengeVerification(liveness);
+    const { result, previewUrl } = await postChallengeVerification(attempt);
+    if (liveness !== attempt) { URL.revokeObjectURL(previewUrl); return; }
     showVerdict(result, previewUrl);
-  } catch (e) { say("Verification error: " + e.message, false); resetLiveness("Verification error."); }
+  } catch (e) { if (liveness !== attempt) return; say("Verification error: " + e.message, false); resetLiveness("Verification error."); }
 }
