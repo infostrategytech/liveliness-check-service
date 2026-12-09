@@ -97,44 +97,6 @@ class InMemorySessionStore:
             sess = self._sessions.get(session_id)
             return list(sess.challenges) if sess else None
 
-    MAX_STEP_FAILURES = 6
-
-    def check_open(self, session_id: str, nonce: str, binding: Tuple[str, str]) -> Optional[str]:
-        """Read-only check for a streamed step upload: open, unexpired, bound to this KYC session and neutral frame,
-        current nonce. Returns a reason code when the step must be refused, None when it may be measured."""
-        with self._lock:
-            sess = self._sessions.get(session_id)
-            if sess is None:
-                return "INVALID_SESSION"
-            if sess.kyc_session_id is not None and binding != (sess.kyc_session_id, sess.capture_sha256):
-                return "SESSION_BINDING_MISMATCH"
-            if time.time() > sess.expires_at:
-                return "SESSION_EXPIRED"
-            if sess.status != "IN_PROGRESS" or sess.nonce_consumed or nonce != sess.nonce:
-                return "NONCE_REPLAYED"
-            if sess.step_failures >= self.MAX_STEP_FAILURES:
-                return "ATTEMPTS_EXCEEDED"
-            return None
-
-    def put_step(self, session_id: str, idx: int, evidence: Any) -> None:
-        with self._lock:
-            if session_id in self._sessions:
-                self._sessions[session_id].steps[idx] = evidence
-
-    def step_failed(self, session_id: str) -> int:
-        """Count a failed streamed step; returns how many step retries are left."""
-        with self._lock:
-            sess = self._sessions.get(session_id)
-            if sess is None:
-                return 0
-            sess.step_failures += 1
-            return max(0, self.MAX_STEP_FAILURES - sess.step_failures)
-
-    def cached_steps(self, session_id: str) -> Dict[int, Any]:
-        with self._lock:
-            sess = self._sessions.get(session_id)
-            return dict(sess.steps) if sess else {}
-
     def consume_attempt(self, session_id: str, nonce: str, mver: str,
                         binding: Optional[Tuple[str, str]] = None) -> Tuple[Optional[ChallengeSession], Optional[Dict[str, Any]]]:
         """binding=(kyc_session_id, neutral sha256). A bound session only accepts packages that match it."""
