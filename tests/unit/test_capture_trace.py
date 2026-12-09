@@ -87,7 +87,7 @@ def test_positioning_rejections(w, h, cx, cy, expected):
 
 def test_positioning_metrics_report_thresholds():
     m = positioning_metrics(box(1280, 720, 360, 400), 1280, 720)
-    assert m["face_ratio"] == 0.5 and m["thresholds"]["min_face_px"] == 112
+    assert m["face_ratio"] == 0.5 and m["thresholds"]["min_face_px"] == 150
 
 
 # Movement
@@ -130,8 +130,7 @@ def by_name(data):
 
 
 def test_server_derived_smile_picks_peak_frame():
-    derived = builder_for(by_name).build(b"neutral", [smile_frames() + [(1500, b"neutral_late")]], ["SMILE"])
-    assert derived.diagnostics[0]["frames_read"] == 8  # stopped once the smile was confirmed
+    derived = builder_for(by_name).build(b"neutral", [smile_frames()], ["SMILE"])
     assert derived.step_frames[0].startswith(b"target")
     assert derived.telemetry["steps"][0]["trace"][3]["smile"] == .7
     assert derived.diagnostics[0]["reason"] == "STEP_VERIFIED"
@@ -152,8 +151,7 @@ def test_blurry_frame_is_skipped_but_second_face_fails():
 
 
 def test_too_many_unusable_frames_fail():
-    # Mostly unusable frames and no confirmed movement: reported as unusable, not as "not held".
-    group = [(100 * i, b"neutral") for i in range(3)] + [(300 + 10 * i, b"blur") for i in range(5)]
+    group = smile_frames() + [(1000 + i, b"blur") for i in range(5)]
     with pytest.raises(ChallengeEvidenceError) as err:
         builder_for(by_name).build(b"neutral", [group], ["SMILE"])
     assert err.value.reason == "CHALLENGE_FRAMES_UNUSABLE"

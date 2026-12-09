@@ -1,7 +1,6 @@
 """Application factory. Run with: liveness serve   (or uvicorn liveness_service.main:app)."""
 from __future__ import annotations
 
-import threading
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -23,9 +22,6 @@ def create_app(settings: Optional[Settings] = None, container: Optional[ServiceC
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if settings.WARMUP_ON_STARTUP:
-            # Start model loading in the background so startup and health checks are not blocked.
-            threading.Thread(target=container.warmup, name="model-warmup", daemon=True).start()
         yield
         container.close()
 
