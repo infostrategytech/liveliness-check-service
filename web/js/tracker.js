@@ -1,21 +1,31 @@
 import { FaceLandmarker, FaceDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
-import { appState, dom, setStatus } from "./state.js";
+import { appState, dom, IS_MOBILE, setStatus } from "./state.js";
+import { challengePose, POSITIONING_DEFAULTS, positioningGuidance } from "./rules.js";
 
 const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm";
 
 export let videoLandmarker = null;
 export let imageDetector = null;
 export let activeDelegate = "GPU";
+let fileset = null;
 
-async function createLandmarkerWithFallback(fileset, cfg) {
-  for (const delegate of ["GPU", "CPU"]) {
+// GPU (WebGL) inference is fast on desktops but on many phones, iOS Safari in particular, it initialises fine and
+// then returns no faces at all. Phones start on CPU; ?delegate=gpu|cpu overrides for testing.
+function preferredDelegates() {
+  const forced = new URLSearchParams(location.search).get("delegate")?.toUpperCase();
+  if (forced === "GPU" || forced === "CPU") return [forced, forced === "GPU" ? "CPU" : "GPU"];
+  return IS_MOBILE ? ["CPU", "GPU"] : ["GPU", "CPU"];
+}
+
+async function createLandmarkerWithFallback(fileset, cfg, order = preferredDelegates()) {
+  for (const delegate of order) {
     try {
       const instance = await FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: "/models/face_landmarker.task", delegate },
         runningMode: "VIDEO",
         numFaces: 2,
         outputFaceBlendshapes: true,
-        outputFacialTransformationMatrixes: false,
+        outputFacialTransformationMatrixes: true,  // head pose, computed exactly as the server does
         minFaceDetectionConfidence: cfg.confidence ?? 0.5,
         minFacePresenceConfidence: cfg.presence_confidence ?? 0.5,
         minTrackingConfidence: cfg.tracking_confidence ?? 0.5,
@@ -29,7 +39,7 @@ async function createLandmarkerWithFallback(fileset, cfg) {
 
 export async function loadDetectors() {
   try {
-    const fileset = await FilesetResolver.forVisionTasks(WASM_ROOT);
+    fileset = await FilesetResolver.forVisionTasks(WASM_ROOT);
     videoLandmarker = await createLandmarkerWithFallback(fileset, appState.config);
     imageDetector = await FaceDetector.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: "/models/face_detector.tflite", delegate: activeDelegate },
@@ -45,6 +55,28 @@ export async function loadDetectors() {
   }
 }
 
+// Watchdog: frames flowing on GPU but no face for ~3 s straight usually means a broken WebGL path, not an empty
+// scene. Switch to CPU once and keep going.
+let emptyFrames = 0, switching = false, lastTs = 0, gpuEverFound = false;
+export async function noteDetection(nFaces) {
+  if (nFaces > 0) { emptyFrames = 0; if (activeDelegate === "GPU") gpuEverFound = true; return; }
+  // Once GPU has found a face it works; an empty frame after that just means nobody is in view.
+  if (activeDelegate !== "GPU" || gpuEverFound || switching) return;
+  if (++emptyFrames < 90 || !fileset) return;
+  switching = true;
+  try {
+    const cpu = await createLandmarkerWithFallback(fileset, appState.config, ["CPU"]);
+    videoLandmarker?.close();
+    videoLandmarker = cpu;
+    setStatus("No face found on GPU inference; switched the face tracker to CPU.");
+    dom.stats.innerHTML = dom.stats.innerHTML.replace(/MediaPipe \(GPU\)/, "MediaPipe (CPU)");
+  } catch { /* stay on GPU */ }
+  finally { emptyFrames = 0; switching = false; }
+}
+
+/** detectForVideo needs strictly increasing timestamps; some mobile browsers repeat performance.now() values. */
+export function nextTimestamp(now) { lastTs = Math.max(now, lastTs + 1); return lastTs; }
+
 export function closeDetectors() {
   videoLandmarker?.close();
   imageDetector?.close();
@@ -52,7 +84,16 @@ export function closeDetectors() {
   imageDetector = null;
 }
 
-export function extractFaceMetrics(landmarks, blendshapes, width, height) {
+// Light smoothing of the pose so the hold check does not flicker on single-frame jitter (~1 frame of lag).
+let smoothed = null;
+export function resetPoseSmoothing() { smoothed = null; }
+function smooth(p) {
+  if (!smoothed) smoothed = { ...p };
+  else for (const k of ["yaw", "pitch"]) smoothed[k] = 0.55 * p[k] + 0.45 * smoothed[k];
+  return smoothed;
+}
+
+export function extractFaceMetrics(landmarks, blendshapes, width, height, matrix = null) {
   let minX = 1, maxX = 0, minY = 1, maxY = 0;
   for (const pt of landmarks) {
     if (pt.x < minX) minX = pt.x;
@@ -67,17 +108,18 @@ export function extractFaceMetrics(landmarks, blendshapes, width, height) {
     height: Math.max(1, (maxY - minY) * height),
   };
 
-  // Yaw is relative to the viewer: negative is left, positive is right.
-  const nose = landmarks[1], rightCheek = landmarks[234], leftCheek = landmarks[454];
-  const dR = Math.max(0, nose.x - rightCheek.x);
-  const dL = Math.max(0, leftCheek.x - nose.x);
-  const yaw = ((dL - dR) / Math.max(1e-4, dL + dR)) * 55.0;
-
-  // Pitch is positive upward and negative downward.
-  const forehead = landmarks[10], chin = landmarks[152];
-  const dUp = Math.max(0, nose.y - forehead.y);
-  const dDown = Math.max(0, chin.y - nose.y);
-  const rawPitch = ((dDown / Math.max(1e-4, dUp + dDown)) - 0.44) * 95.0;
+  // Head pose from MediaPipe's transformation matrix with the server's own formula (rules.js challengePose):
+  // yaw < 0 when the user turns to their own left, pitch > 0 when they look up. The old landmark-ratio estimate
+  // stays only as a fallback; it read pitch at about a third of the real angle.
+  let pose = matrix ? challengePose(matrix.data || matrix) : null;
+  if (!pose) {
+    const nose = landmarks[1], rightCheek = landmarks[234], leftCheek = landmarks[454];
+    const dR = Math.max(0, nose.x - rightCheek.x), dL = Math.max(0, leftCheek.x - nose.x);
+    const forehead = landmarks[10], chin = landmarks[152];
+    const dUp = Math.max(0, nose.y - forehead.y), dDown = Math.max(0, chin.y - nose.y);
+    pose = { yaw: ((dL - dR) / Math.max(1e-4, dL + dR)) * 55.0, pitch: ((dDown / Math.max(1e-4, dUp + dDown)) - 0.44) * 95.0 };
+  }
+  const { yaw, pitch: rawPitch } = smooth(pose);
 
   const cats = {};
   if (blendshapes?.categories) {
@@ -93,39 +135,8 @@ export function extractFaceMetrics(landmarks, blendshapes, width, height) {
   };
 }
 
+/** Server positioning rule (rules.js, thresholds from /config.json) applied to the landmark box. */
 export function positioningIssue(box, frameW, frameH) {
-  const widthRatio = box.width / Math.max(1, frameW);
-  if (widthRatio < 0.20) return "Move closer.";
-  if (widthRatio > 0.65) return "Move back slightly.";
-  const cx = (box.originX + box.width / 2) / Math.max(1, frameW);
-  const cy = (box.originY + box.height / 2) / Math.max(1, frameH);
-  if (Math.abs(cx - 0.5) > 0.16 || Math.abs(cy - 0.5) > 0.18) {
-    return "Centre your face in the frame.";
-  }
-  return null;
-}
-
-export function drawOverlay(metrics, nFaces, occluded, paused, margin) {
-  const { octx, overlay } = dom;
-  const w = overlay.width, h = overlay.height;
-  octx.clearRect(0, 0, w, h);
-
-  const mode = !metrics ? "idle" : (occluded || nFaces > 1 || paused) ? "warn" : "ok";
-  octx.save();
-  octx.strokeStyle = mode === "ok" ? "rgba(76,195,138,0.85)" : mode === "warn" ? "rgba(251,146,60,0.92)" : "rgba(255,255,255,0.55)";
-  octx.lineWidth = 3;
-  octx.setLineDash([8, 6]);
-  octx.beginPath();
-  octx.ellipse(w / 2, h / 2, w * 0.24, h * 0.37, 0, 0, Math.PI * 2);
-  octx.stroke();
-  octx.restore();
-
-  if (metrics) {
-    const b = metrics.box;
-    const cx = b.originX + b.width / 2, cy = b.originY + b.height / 2 - 0.06 * b.height;
-    const s = Math.max(b.width, b.height) * margin;
-    octx.strokeStyle = (occluded || paused) ? "#fb923c" : "#4cc38a";
-    octx.lineWidth = Math.max(2, w / 260);
-    octx.strokeRect(cx - s / 2, cy - s / 2, s, s);
-  }
+  return positioningGuidance({ x: box.originX, y: box.originY, width: box.width, height: box.height }, frameW, frameH,
+                             { ...POSITIONING_DEFAULTS, ...(appState.config.positioning || {}) });
 }

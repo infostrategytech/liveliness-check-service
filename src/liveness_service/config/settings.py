@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     PROJECT_ROOT: Path = PROJECT_ROOT
     MODEL_REGISTRY_PATH: Path = PROJECT_ROOT / "configs" / "models.yaml"
     RELEASE_GATES_PATH: Path = PROJECT_ROOT / "configs" / "release_gates.yaml"
+    # Calibrated quality-gate thresholds (`liveness calibrate quality`); code defaults when the file is absent.
+    QUALITY_THRESHOLDS_PATH: Path = PROJECT_ROOT / "configs" / "quality_thresholds.yaml"
     WEB_DIR: Path = PROJECT_ROOT / "web"
     ARTIFACTS_DIR: Path = PROJECT_ROOT / "artifacts"
     ONNX_PROVIDERS: str = "CPUExecutionProvider"  # comma-separated, in priority order
@@ -43,6 +45,13 @@ class Settings(BaseSettings):
     MIN_FACE_PRESENCE_CONFIDENCE: float = Field(default=0.5, ge=0, le=1)
     MIN_FACE_TRACKING_CONFIDENCE: float = Field(default=0.5, ge=0, le=1)
     TARGET_INFERENCE_FPS: int = Field(default=10, gt=0)
+    # Face positioning, shared by the server checks and the browser/mobile capture guide (served in /config.json).
+    # Ratios are against the shorter image side, so one rule fits portrait phones, landscape webcams and tablets.
+    FACE_MIN_RATIO: float = Field(default=0.25, gt=0, lt=1)
+    FACE_MAX_RATIO: float = Field(default=0.75, gt=0, le=1)
+    FACE_CENTER_TOLERANCE: float = Field(default=0.15, gt=0, lt=0.5)
+    FACE_MIN_PX: float = Field(default=112.0, gt=0)  # face match crops at 112 px; less than that loses detail
+    FACE_EDGE_MARGIN: float = Field(default=0.02, ge=0, lt=0.2)
 
     # Passive PAD bands
     PAD_LIVE_THRESHOLD: float = Field(default=0.75, ge=0, le=1)
@@ -59,6 +68,8 @@ class Settings(BaseSettings):
     LIVENESS_MAX_CHALLENGE_FRAMES: int = Field(default=270, ge=3, le=540)
     LIVENESS_MAX_EVIDENCE_BYTES: int = Field(default=40 * 1024 * 1024, gt=0)  # all frames of one package
     LIVENESS_MAX_STEP_DURATION_MS: int = Field(default=10_000, gt=0)
+    LIVENESS_EVIDENCE_WORKERS: int = Field(default=3, ge=1, le=8)  # challenges measured in parallel
+    WARMUP_ON_STARTUP: bool = True  # load and run every model once at startup, not on the first user's request
     LIVENESS_EXPOSE_DIAGNOSTICS: bool = False  # per-frame trace diagnostics in responses; dev only
 
     # Uploads
@@ -86,6 +97,17 @@ class Settings(BaseSettings):
 
     # Monitoring
     PREDICTION_LOG_PATH: Optional[Path] = PROJECT_ROOT / "artifacts" / "predictions" / "decisions.jsonl"
+
+    @property
+    def quality(self):
+        from liveness_service.pipelines.quality.config import load_quality_config
+        return load_quality_config(self.QUALITY_THRESHOLDS_PATH)
+
+    @property
+    def positioning(self):
+        from liveness_service.pipelines.frame_assessment.positioning import PositioningConfig
+        return PositioningConfig(self.FACE_MIN_RATIO, self.FACE_MAX_RATIO, self.FACE_CENTER_TOLERANCE,
+                                 self.FACE_MIN_PX, self.FACE_EDGE_MARGIN)
 
     @property
     def is_production(self) -> bool:

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from liveness_service.core.types import QualityConfig
+from liveness_service.pipelines.frame_assessment.head_pose import challenge_pose, estimate_pose
 from liveness_service.pipelines.frame_assessment.positioning import DEFAULT_POSITIONING, assess_position
 from liveness_service.pipelines.quality.metrics import laplacian_variance, quality_flags
 
@@ -66,6 +67,28 @@ def quality_cases():
     return cases
 
 
+def pose_matrix(yaw: float, pitch: float, roll: float, scale: float, t) -> np.ndarray:
+    y, p, r = np.radians([yaw, pitch, roll])
+    rz = np.array([[np.cos(r), -np.sin(r), 0], [np.sin(r), np.cos(r), 0], [0, 0, 1]])
+    ry = np.array([[np.cos(y), 0, np.sin(y)], [0, 1, 0], [-np.sin(y), 0, np.cos(y)]])
+    rx = np.array([[1, 0, 0], [0, np.cos(p), -np.sin(p)], [0, np.sin(p), np.cos(p)]])
+    m = np.eye(4)
+    m[:3, :3] = scale * (rz @ ry @ rx)
+    m[:3, 3] = t
+    return m
+
+
+def pose_cases():
+    rng = np.random.default_rng(11)
+    cases = []
+    for _ in range(60):
+        yaw, pitch, roll = rng.uniform(-40, 40), rng.uniform(-35, 35), rng.uniform(-25, 25)
+        m = pose_matrix(yaw, pitch, roll, rng.uniform(0.8, 1.3), [rng.uniform(-5, 5), rng.uniform(-5, 5), rng.uniform(-70, -30)])
+        cases.append({"matrix_row_major": [round(float(v), 9) for v in m.reshape(-1)],
+                      "raw": estimate_pose(m), "challenge": challenge_pose(estimate_pose(m))})
+    return cases
+
+
 def build() -> dict:
     return {
         "positioning_defaults": asdict(DEFAULT_POSITIONING),
@@ -74,6 +97,7 @@ def build() -> dict:
         "quality": quality_cases(),
         "laplacian": [{"pattern": p, "size": s, "expected": laplacian_variance(pattern(p, s))}
                       for p in ("ramp", "checker", "wave", "flat") for s in (16, 112)],
+        "pose": pose_cases(),
         "luma": [{"rgb": rgb, "expected": 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]}
                  for rgb in ([0, 0, 0], [255, 255, 255], [200, 30, 90], [12, 250, 7])],
     }

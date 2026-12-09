@@ -1,6 +1,7 @@
 """Health, readiness, client config and model assets for the web demo."""
 from __future__ import annotations
 
+from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -54,7 +55,8 @@ def ready(container=Depends(get_container)) -> dict:
 def client_config(container=Depends(get_container)) -> dict:
     s = container.settings
     return {"confidence": s.MIN_FACE_DETECTION_CONFIDENCE, "presence_confidence": s.MIN_FACE_PRESENCE_CONFIDENCE,
-            "tracking_confidence": s.MIN_FACE_TRACKING_CONFIDENCE, "fps": s.TARGET_INFERENCE_FPS}
+            "tracking_confidence": s.MIN_FACE_TRACKING_CONFIDENCE, "fps": s.TARGET_INFERENCE_FPS,
+            "positioning": asdict(s.positioning), "quality": asdict(s.quality)}
 
 
 def _serve(path: Path, media_type: str) -> FileResponse:

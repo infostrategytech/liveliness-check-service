@@ -45,8 +45,8 @@ def test_challenge_package_needs_nonce_and_evidence(ctx):
 
 def challenge_post(client, data, frames, evidence, **meta_changes):
     meta = metadata_for(data)
-    meta.update(challenge_id="liv_1", challenge_nonce="n1", challenge_evidence=evidence,
-                frame_sha256=[hashlib.sha256(b).hexdigest() for b in [data, *frames]], **meta_changes)
+    meta.update({"challenge_id": "liv_1", "challenge_nonce": "n1", "challenge_evidence": evidence,
+                 "frame_sha256": [hashlib.sha256(b).hexdigest() for b in [data, *frames]], **meta_changes})
     files = [("neutral_frame", ("n.jpg", data, "image/jpeg"))] + \
         [("step_frames", (f"s{i}.jpg", f, "image/jpeg")) for i, f in enumerate(frames)]
     return client.post("/v1/liveness/captures", data={"metadata": json.dumps(meta)}, files=files)
@@ -58,6 +58,7 @@ def test_server_derived_package_is_measured_verified_and_stored(ctx):
     client, data, *_, container = ctx
     manager = container.challenge_manager
     manager.challenges_for.return_value = ["SMILE"]
+    manager.cached_steps.return_value = {}
     manager.verify_submission.return_value = {"status": "SUCCESSFUL", "reason_code": "STEP_UP_LIVE_VERIFIED"}
     frames = [data + bytes([i]) for i in range(4)]
     builder = Mock()
@@ -66,7 +67,7 @@ def test_server_derived_package_is_measured_verified_and_stored(ctx):
     r = challenge_post(client, data, frames, {"groups": [[0, 100, 200, 300]]})
     body = r.json()
     assert r.status_code == 200 and body["stage"] == "challenge" and body["capture_ref"].startswith("local://")
-    neutral, groups, codes = builder.build.call_args.args
+    neutral, groups, codes, _cached = builder.build.call_args.args
     assert neutral == data and codes == ["SMILE"] and [t for t, _ in groups[0]] == [0, 100, 200, 300]
     kw = manager.verify_submission.call_args.kwargs
     assert kw["trace_source"] == "server" and kw["step_frames_bytes"] == [frames[2]]
@@ -219,3 +220,54 @@ def test_demo_guidance_runs_state_machine(make_client, test_settings):
 def test_demo_guidance_hidden_by_default(make_client):
     client, _ = make_client(frame_assessor=Mock())
     assert client.post("/api/demo/liveness/guidance", files={"frame": ("f.jpg", b"x", "image/jpeg")}).status_code == 404
+
+
+def test_streamed_steps_then_final_package_with_empty_groups(make_client):
+    """Real session store: steps are measured as they arrive, the final package only carries the neutral frame."""
+    from liveness_service.pipelines.liveness.challenge_manager import LivenessChallengeManager
+    from liveness_service.pipelines.liveness.evidence import ChallengeEvidenceError, DerivedEvidence, StepEvidence
+
+    manager = LivenessChallengeManager(num_challenges=2)
+    session = manager.create_session()
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), "gray").save(buf, "JPEG")
+    data = buf.getvalue()
+    manager.bind_session(session["session_id"], "kyc_1", hashlib.sha256(data).hexdigest())
+
+    builder = Mock()
+    attempts = {"n": 0}
+
+    def measure(idx, code, group):
+        attempts["n"] += 1
+        if idx == 1 and attempts["n"] == 2:
+            raise ChallengeEvidenceError("CHALLENGE_NOT_HELD", "Could not confirm 'Smile'")
+        return StepEvidence(group[-1][1], {"x": 1, "y": 1, "width": 9, "height": 9}, [], {"frames_read": len(group)})
+
+    builder.measure_step.side_effect = measure
+    builder.build.return_value = DerivedEvidence([b"a", b"b"], {"steps": []}, {}, [])
+    client, container = make_client(challenge_manager=manager, passive_liveness=Mock())
+    container.liveness_service.evidence_builder = builder
+    container.liveness_service.challenge_manager.verify_submission = Mock(
+        return_value={"status": "SUCCESSFUL", "reason_code": "STEP_UP_LIVE_VERIFIED"})
+
+    def step(idx, frames, nonce=session["nonce"], kyc="kyc_1"):
+        meta = metadata_for(data)
+        meta.update(kyc_session_id=kyc, challenge_id=session["session_id"], challenge_nonce=nonce,
+                    challenge_evidence={"groups": [[0, 100, 200]], "step_index": idx},
+                    frame_sha256=[hashlib.sha256(data).hexdigest()] + [hashlib.sha256(f).hexdigest() for f in frames])
+        files = [("step_frames", (f"s{i}.jpg", f, "image/jpeg")) for i, f in enumerate(frames)]
+        return client.post("/v1/liveness/captures", data={"metadata": json.dumps(meta)}, files=files).json()
+
+    frames = [data + bytes([i]) for i in range(3)]
+    assert step(0, frames)["status"] == "STEP_ACCEPTED"
+    retry = step(1, frames)
+    assert retry["status"] == "STEP_RETRY" and retry["reason_code"] == "CHALLENGE_NOT_HELD"
+    assert step(1, frames)["status"] == "STEP_ACCEPTED"
+    assert step(0, frames, kyc="someone_else")["reason_code"] == "SESSION_BINDING_MISMATCH"
+    assert step(0, frames, nonce="wrong")["reason_code"] == "NONCE_REPLAYED"
+
+    final = challenge_post(client, data, [], {"groups": [[], []]}, kyc_session_id="kyc_1",
+                           challenge_id=session["session_id"], challenge_nonce=session["nonce"])
+    assert final.status_code == 200 and final.json()["status"] == "SUCCESSFUL"
+    _neutral, groups, _codes, cached = builder.build.call_args.args
+    assert groups == [None, None] and set(cached) == {0, 1}

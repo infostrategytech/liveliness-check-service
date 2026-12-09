@@ -53,6 +53,8 @@ class ChallengeSession:
     last_reason_code: Optional[str] = None
     kyc_session_id: Optional[str] = None  # set when the passive stage opens the session
     capture_sha256: Optional[str] = None  # neutral frame the session was issued for
+    steps: Dict[int, Any] = field(default_factory=dict)  # challenge steps already measured (streamed uploads)
+    step_failures: int = 0
 
 
 def parse_face_box(raw: Optional[Dict[str, Any]]) -> Optional[FaceBox]:

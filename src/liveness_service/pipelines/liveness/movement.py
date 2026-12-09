@@ -7,6 +7,8 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Sequence
 
+from liveness_service.pipelines.frame_assessment.head_pose import challenge_pose
+
 LEFT_EYE = (33, 160, 158, 133, 153, 144)
 RIGHT_EYE = (362, 385, 387, 263, 373, 380)
 REQUIRED_BLENDSHAPES = ("mouthSmileLeft", "mouthSmileRight", "eyeBlinkLeft", "eyeBlinkRight", "jawOpen")
@@ -19,7 +21,7 @@ class MovementUnavailable(ValueError):
 def measure_movement(assessment: Dict[str, Any]) -> Dict[str, float]:
     """One sample for the capture-trace state machine.
 
-    yaw is mirrored (selfie view), so a turn to the user's left reads negative, matching the catalogue.
+    Pose follows challenge_pose: a turn to the user's own left reads negative, looking up reads positive.
     ear, mar and yaw_proxy are geometric diagnostics only; acceptance uses the catalogue metrics.
     """
     pose = assessment.get("head_pose")
@@ -28,11 +30,12 @@ def measure_movement(assessment: Dict[str, Any]) -> Dict[str, float]:
     if not pose or any(k not in shapes for k in REQUIRED_BLENDSHAPES):
         raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
 
+    p = challenge_pose(pose)
     sample: Dict[str, float] = {
-        "yaw": -float(pose["yaw"]),
+        "yaw": p["yaw"],
         "yaw_camera": float(pose["yaw"]),
-        "pitch": float(pose["pitch"]),
-        "roll": float(pose.get("roll", 0.0)),
+        "pitch": p["pitch"],
+        "roll": p["roll"],
         "face_count": int(assessment.get("face_count") or 0),
         "smile": (shapes["mouthSmileLeft"] + shapes["mouthSmileRight"]) / 2,
         "blink": min(shapes["eyeBlinkLeft"], shapes["eyeBlinkRight"]),

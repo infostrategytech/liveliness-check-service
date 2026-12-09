@@ -3,6 +3,7 @@ from threading import Lock
 
 import numpy as np
 
+from liveness_service.core.types import QualityConfig
 from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose
 from liveness_service.pipelines.frame_assessment.positioning import (
     DEFAULT_POSITIONING,
@@ -33,10 +34,12 @@ INSTRUCTIONS = {
 class FrameAssessor:
     """Server-side frame checks: one face, positioning, image quality, landmarks and head pose."""
 
-    def __init__(self, detector, landmarker, positioning: PositioningConfig = DEFAULT_POSITIONING):
+    def __init__(self, detector, landmarker, positioning: PositioningConfig = DEFAULT_POSITIONING,
+                 quality: QualityConfig = QualityConfig()):
         self.detector = detector
         self.landmarker = landmarker
         self.positioning = positioning
+        self.quality = quality
         self.lock = Lock()
 
     @property
@@ -75,7 +78,7 @@ class FrameAssessor:
                                      **positioning_metrics(face.box, image.width, image.height, self.positioning)}
             if position != 'OK':
                 return fail(position)
-            result['quality'] = assess_quality(image, face.box)
+            result['quality'] = assess_quality(image, face.box, self.quality)
             if not result['quality']['suitable']:
                 flags = result['quality']['flags']
                 return fail(next(code for code in ('LOW_LIGHT', 'OVEREXPOSED', 'EXCESSIVE_BACKLIGHT', 'IMAGE_BLURRY', 'FACE_TOO_SMALL') if code in flags))

@@ -19,8 +19,8 @@ CHALLENGE_CATALOG: Dict[str, Dict[str, Any]] = {
         "kind": "hold",
         "metric": "yaw",
         "direction": "negative",
-        "threshold": 15.0,
-        "neutral_max": 9.0,
+        "threshold": 12.0,
+        "neutral_max": 7.0,
         "hold_frames": 4,
     },
     "TURN_RIGHT": {
@@ -30,8 +30,8 @@ CHALLENGE_CATALOG: Dict[str, Dict[str, Any]] = {
         "kind": "hold",
         "metric": "yaw",
         "direction": "positive",
-        "threshold": 15.0,
-        "neutral_max": 9.0,
+        "threshold": 12.0,
+        "neutral_max": 7.0,
         "hold_frames": 4,
     },
     "SMILE": {
@@ -63,8 +63,8 @@ CHALLENGE_CATALOG: Dict[str, Dict[str, Any]] = {
         "kind": "hold",
         "metric": "pitch",
         "direction": "positive",
-        "threshold": 10.0,
-        "neutral_max": 7.0,
+        "threshold": 9.0,
+        "neutral_max": 6.0,
         "hold_frames": 4,
     },
     "OPEN_MOUTH": {

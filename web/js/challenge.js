@@ -1,6 +1,10 @@
 
-import { dom, say } from "./state.js";
-import { encodeFrame, postHeadTurnGuidance } from "./liveness_api.js";
+import { DEBUG, dom, say } from "./state.js";
+
+const NEUTRAL_PITCH = -11;
+const median3 = a => [...a].sort((x, y) => x - y)[1];
+import { encodeFrame } from "./liveness_api.js";
+
 import { positioningIssue } from "./tracker.js";
 import {
   beginLivenessSession,
@@ -11,7 +15,7 @@ import {
   runInternalPassiveGate,
   setChallengePaused,
   snapshotVideo,
-  submitLivenessEvidence,
+  completeStep,
 } from "./challenge_ui.js";
 
 export {
@@ -21,11 +25,6 @@ export {
   setChallengePaused
 };
 
-export function isHeadTurnActive() {
-  const code = liveness?.challenges[liveness.stepIdx]?.code;
-  return liveness?.phase === "CHALLENGE" && (code === "TURN_LEFT" || code === "TURN_RIGHT");
-}
-
 export function advanceLiveness(metrics, nFaces, quality) {
   if (
     !liveness ||
@@ -34,54 +33,48 @@ export function advanceLiveness(metrics, nFaces, quality) {
     liveness.phase === "DONE"
   ) return;
 
-  if (isHeadTurnActive()) {
-    void advanceServerHeadTurn(liveness, liveness.challenges[liveness.stepIdx]);
-    return;
-  }
+  // Pose relative to this step's own resting angle, exactly as the server judges it (median of the first three
+  // samples of the step). Before that baseline exists, the raw angle is shown.
+  const base = liveness.stepBase || { yaw: 0, pitch: 0 };
+  const pitch = metrics.rawPitch - base.pitch;
+  const relYaw = metrics.yaw - base.yaw;
 
-  const pitch = metrics.rawPitch - liveness.pitchOffset;
-
-  dom.mYaw.textContent = `${metrics.yaw.toFixed(0)}°`;
+  dom.mYaw.textContent = `${relYaw.toFixed(0)}°`;
   dom.mPitch.textContent = `${pitch.toFixed(0)}°`;
   dom.mSmile.textContent = `${(metrics.smile * 100).toFixed(0)}%`;
   dom.mBlink.textContent = `${(metrics.blink * 100).toFixed(0)}%`;
   dom.mJaw.textContent = `${(metrics.jaw_open * 100).toFixed(0)}%`;
 
-  // ==========================================
-  // NEUTRAL POSITION AND BASELINE CAPTURE
-  // ==========================================
-
   if (liveness.phase === "NEUTRAL") {
+    if (performance.now() < (liveness.cooldownUntil || 0)) return;
+    // Only hard blockers here: one face, framed the way the server will accept it, roughly frontal and still.
+    // Occlusion and image quality are judged by the server, which answers RECAPTURE with the exact reason; gating
+    // on the browser models too made people get stuck on a camera whose estimate disagreed with the server.
     const blocker =
-      getChallengeBlocker(nFaces, quality) ||
+      (nFaces === 0 ? "Position your face within the frame." : nFaces > 1 ? "Make sure only your face is visible." : null) ||
       positioningIssue(
         metrics.box,
         dom.video.videoWidth,
         dom.video.videoHeight
       );
 
-    const ready =
-      !blocker &&
-      (!quality || quality.suitable) &&
-      Math.abs(metrics.yaw) <= 9 &&
-      Math.abs(metrics.rawPitch) <= 12 &&
-      metrics.smile < 0.30 &&
-      metrics.blink < 0.30;
+    // Pitch from landmarks depends on face shape and camera height (phones are often held low), so it gets a wide
+    // band; the server measures challenges relative to this baseline anyway. Stillness matters more than angle.
+    const prev = liveness.lastNeutral;
+    const still = !prev || (Math.abs(metrics.yaw - prev.yaw) < 4 && Math.abs(metrics.rawPitch - prev.rawPitch) < 4);
+    liveness.lastNeutral = { yaw: metrics.yaw, rawPitch: metrics.rawPitch };
+    const pose =
+      Math.abs(metrics.yaw) > 12 ? "Face the camera straight on." :
+      // MediaPipe reads a frontal face at about -11 degrees pitch; allow a wide band around that.
+      metrics.rawPitch > NEUTRAL_PITCH + 22 ? "Lower your chin a little, or raise the camera to eye level." :
+      metrics.rawPitch < NEUTRAL_PITCH - 24 ? "Raise your chin a little, or lower the camera to eye level." :
+      (metrics.smile >= 0.35 || metrics.blink >= 0.45) ? "Relax your face and keep your eyes open." : null;
+    const ready = !blocker && !pose && still;
 
     if (!ready) {
       liveness.neutralStreak = 0;
       dom.challengeProgress.style.width = "0%";
-
-      say(
-        blocker ||
-        (
-          quality?.flags?.includes("IMAGE_BLURRY")
-            ? "Hold still."
-            : "Look directly at the camera with a neutral expression."
-        ),
-        false
-      );
-
+      say(blocker || pose || "Hold still.", false);
       return;
     }
 
@@ -124,7 +117,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   // ==========================================
 
   if (blocker) {
-    if (ch.metric === "yaw") {
+    if (DEBUG && ch.metric === "yaw") {
       console.log("HEAD TURN BLOCKED", {
         challenge: ch.code,
         instruction: ch.instruction,
@@ -146,7 +139,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   }
 
   const val = ({
-    yaw: metrics.yaw,
+    yaw: relYaw,
     pitch,
     smile: metrics.smile,
     blink: metrics.blink,
@@ -167,7 +160,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   // DEBUG 2: HEAD TURN METRICS
   // ==========================================
 
-  if (ch.metric === "yaw") {
+  if (DEBUG && ch.metric === "yaw") {
     console.log("HEAD TURN DEBUG", {
       challenge: ch.code,
       instruction: ch.instruction,
@@ -202,13 +195,16 @@ export function advanceLiveness(metrics, nFaces, quality) {
   const lastFrame =
     liveness.stepFrames[liveness.stepFrames.length - 1];
 
-  if (!lastFrame || elapsedMs - lastFrame.t_ms >= 110) {
+  // A blink lasts ~100-150 ms, so blink frames come every 80 ms (the server needs 3 calm frames over >=150 ms
+  // first, so not faster); other moves need fewer, every 150 ms.
+  const frameGap = ch.kind === "pulse" ? 80 : 150, maxFrames = ch.kind === "pulse" ? 45 : 32;
+  if (!lastFrame || elapsedMs - lastFrame.t_ms >= frameGap) {
     liveness.stepFrames.push({
       t_ms: elapsedMs,
       blob: encodeFrame(dom.video)
     });
 
-    if (liveness.stepFrames.length > 45) {
+    if (liveness.stepFrames.length > maxFrames) {
       liveness.stepFrames.shift();
     }
   }
@@ -225,7 +221,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   liveness.stepTrace.push({
     t_ms: elapsedMs,
     yaw: +metrics.yaw.toFixed(2),
-    pitch: +pitch.toFixed(2),
+    pitch: +metrics.rawPitch.toFixed(2),
     smile: +metrics.smile.toFixed(3),
     blink: +metrics.blink.toFixed(3),
     jaw_open: +metrics.jaw_open.toFixed(3),
@@ -236,12 +232,16 @@ export function advanceLiveness(metrics, nFaces, quality) {
     liveness.stepTrace.splice(5, 1);
   }
 
+  // Step baseline from its first three samples, like the server's state machine.
+  if (!liveness.stepBase) {
+    const t = liveness.stepTrace;
+    if (t.length < 3) { dom.challengeProgress.style.width = "8%"; return; }
+    liveness.stepBase = { yaw: median3(t.slice(0, 3).map(x => x.yaw)), pitch: median3(t.slice(0, 3).map(x => x.pitch)) };
+    return;
+  }
+
   let done = false;
   let pct = 0;
-
-  // ==========================================
-  // CHALLENGE MOVEMENT VERIFICATION
-  // ==========================================
 
   if (ch.kind === "pulse") {
     if (liveness.stepPulsePhase === 0) {
@@ -250,7 +250,6 @@ export function advanceLiveness(metrics, nFaces, quality) {
       if (isNeutral) {
         liveness.stepPulsePhase = 1;
       }
-
     } else if (liveness.stepPulsePhase === 1) {
       pct = Math.min(
         75,
@@ -263,7 +262,6 @@ export function advanceLiveness(metrics, nFaces, quality) {
       if (liveness.stepHoldStreak >= ch.hold_frames) {
         liveness.stepPulsePhase = 2;
       }
-
     } else {
       pct = 88;
 
@@ -271,7 +269,6 @@ export function advanceLiveness(metrics, nFaces, quality) {
         done = true;
       }
     }
-
   } else if (liveness.awaitReturn) {
     // Include the return to neutral before
     // sending the challenge sample.
@@ -281,7 +278,6 @@ export function advanceLiveness(metrics, nFaces, quality) {
     if (isNeutral) {
       done = true;
     }
-
   } else {
     if (!liveness.stepSawNeutral) {
       pct = 10;
@@ -289,7 +285,6 @@ export function advanceLiveness(metrics, nFaces, quality) {
       if (isNeutral) {
         liveness.stepSawNeutral = true;
       }
-
     } else if (isTarget) {
       liveness.stepHoldStreak++;
 
@@ -304,7 +299,6 @@ export function advanceLiveness(metrics, nFaces, quality) {
       ) {
         liveness.awaitReturn = true;
       }
-
     } else {
       liveness.stepHoldStreak = 0;
 
@@ -325,7 +319,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
   // DEBUG 3: HEAD TURN CHALLENGE PROGRESSION
   // ==========================================
 
-  if (ch.metric === "yaw") {
+  if (DEBUG && ch.metric === "yaw") {
     console.log("HEAD TURN PROGRESS", {
       challenge: ch.code,
       yaw: Number(metrics.yaw.toFixed(2)),
@@ -358,12 +352,10 @@ export function advanceLiveness(metrics, nFaces, quality) {
     true
   );
 
-  // ==========================================
-  // CHALLENGE COMPLETION
-  // ==========================================
-
   if (done) {
-    if (ch.metric === "yaw") {
+    // DEBUG: Confirm successful head-turn completion.
+
+    if (DEBUG && ch.metric === "yaw") {
       console.log("HEAD TURN COMPLETED", {
         challenge: ch.code,
         yaw: metrics.yaw,
@@ -382,258 +374,8 @@ export function advanceLiveness(metrics, nFaces, quality) {
       blob: encodeFrame(dom.video)
     });
 
-    const group = liveness.stepFrames.slice(-45);
+    const group = liveness.stepFrames.slice(-Math.min(45, maxFrames + 1));  // server cap: 45 per challenge
     const t0 = group[0].t_ms;
-
-    liveness.frameGroups.push(
-      group.map(f => ({
-        t_ms: f.t_ms - t0,
-        blob: f.blob
-      }))
-    );
-
-    liveness.stepIdx++;
-
-    if (liveness.stepIdx >= liveness.challenges.length) {
-      submitLivenessEvidence();
-
-    } else {
-      Object.assign(liveness, {
-        stepStartedAt: performance.now(),
-        stepTrace: [],
-        stepFrames: [],
-        awaitReturn: false,
-        stepPulsePhase: 0,
-        stepHoldStreak: 0,
-        stepSawNeutral: false
-      });
-
-      renderChallengePills();
-    }
-  }
-}
-
-// ==========================================
-// SERVER-SIDE HEAD TURN STATE
-// ==========================================
-
-// One in-flight request per step.
-// Keep the exact frames used for guidance
-// for final verification.
-
-const headTurnStates = new WeakMap();
-
-// ==========================================
-// OPENBIOMETRICS BACKEND HEAD TURN GUIDANCE
-// ==========================================
-
-async function advanceServerHeadTurn(attempt, ch) {
-  let state = headTurnStates.get(attempt);
-
-  if (!state || state.step !== attempt.stepIdx) {
-    state = {
-      step: attempt.stepIdx,
-      trace: [],
-      frames: [],
-      busy: false,
-      start: performance.now(),
-      last: -Infinity
-    };
-
-    headTurnStates.set(attempt, state);
-  }
-
-  const current = () =>
-    liveness === attempt &&
-    attempt.phase === "CHALLENGE" &&
-    attempt.stepIdx === state.step &&
-    headTurnStates.get(attempt) === state;
-
-  const now = performance.now();
-
-  if (state.busy || now - state.last < 120) {
-    return;
-  }
-
-  if (
-    state.frames.length >= 45 || now - state.start >= 9500 ||
-    (
-      state.trace.length &&
-      now - state.start - state.trace.at(-1).t_ms > 1000
-    )
-  ) {
-    state.trace = [];
-    state.frames = [];
-    state.start = now;
-  }
-
-  state.busy = true;
-  state.last = now;
-
-  const t_ms = Math.round(now - state.start);
-
-  try {
-    const blob = await encodeFrame(dom.video);
-
-    if (!blob) {
-      throw new Error("Camera frame encoding failed");
-    }
-
-    const result = await postHeadTurnGuidance(
-      ch.code,
-      blob,
-      t_ms,
-      state.trace
-    );
-
-    if (!current()) return;
-
-    console.debug(
-      "SERVER_HEAD_TURN",
-      ch.code,
-      result.reason_code,
-      result.challenge_diagnostics
-    );
-
-    if (!result.movement) {
-      const retryable = new Set(["NO_FACE", "FACE_OUT_OF_FRAME", "FACE_NOT_CENTERED",
-        "IMAGE_BLURRY", "LANDMARKS_UNAVAILABLE", "POSE_UNAVAILABLE", "LOW_LIGHT",
-        "OVEREXPOSED", "MOVEMENT_UNAVAILABLE"]);
-      if (state.trace.length && retryable.has(result.reason_code)) {
-        // Keep rejected pixels for final server evidence checks; never count as movement.
-        state.frames.push({ t_ms, blob });
-      } else {
-        state.trace = [];
-        state.frames = [];
-        state.start = performance.now();
-        dom.challengeProgress.style.width = "0%";
-      }
-    } else {
-      dom.mYaw.textContent = `${result.movement.yaw.toFixed(1)}°`;
-      dom.mPitch.textContent = `${result.movement.pitch.toFixed(1)}°`;
-      state.trace.push({
-        ...result.movement,
-        t_ms
-      });
-
-      state.frames.push({
-        t_ms,
-        blob
-      });
-
-      const phase =
-        result.challenge_diagnostics?.phase;
-
-      dom.challengeProgress.style.width = ({
-        CALIBRATE_NEUTRAL: "10%",
-        WAIT_FOR_MOVEMENT: "30%",
-        HOLD_TARGET: "65%",
-        RETURN_TO_NEUTRAL: "92%",
-        COMPLETED: "100%"
-      })[phase] || "10%";
-
-      if (
-        [
-          "NEUTRAL_NOT_STABLE",
-          "FRAME_GAP_TOO_LARGE",
-          "INVALID_TIMESTAMPS",
-          "INVALID_FACE_COUNT"
-        ].includes(result.reason_code)
-      ) {
-        state.trace = [];
-        state.frames = [];
-        state.start = performance.now();
-      }
-    }
-
-    // ==========================================
-    // UPDATED: CHALLENGE INSTRUCTION HANDLING
-    // ==========================================
-
-    // Do not allow a generic frame assessment
-    // message to override the actual challenge
-    // instruction.
-
-    const message = result.user_message?.trim();
-
-    const prompt =
-      message &&
-      message.toLowerCase().replace(/\.$/, "") !==
-        "frame assessment complete"
-        ? message
-        : ch.instruction;
-
-    dom.challengeHint.textContent =
-      `Step ${attempt.stepIdx + 1} of ${attempt.challenges.length}: ${prompt}`;
-
-    say(prompt, Boolean(result.movement));
-
-    // ==========================================
-    // SERVER-CONFIRMED HEAD TURN COMPLETION
-    // ==========================================
-
-    if (result.movement_complete === true) {
-      if ((state.frames.length - state.trace.length) / state.frames.length > 0.3) {
-        headTurnStates.delete(attempt);
-        const retry = "Too many frames were unclear. Look straight ahead to restart this turn.";
-        dom.challengeProgress.style.width = "0%";
-        dom.challengeHint.textContent = retry;
-        say(retry, false);
-        return;
-      }
-
-      attempt.completedSteps.push({
-        code: ch.code,
-        trace: state.trace
-      });
-
-      const t0 = state.frames[0].t_ms;
-
-      attempt.frameGroups.push(
-        state.frames.map(f => ({
-          ...f,
-          t_ms: f.t_ms - t0
-        }))
-      );
-
-      attempt.stepIdx++;
-
-      headTurnStates.delete(attempt);
-
-      if (
-        attempt.stepIdx >= attempt.challenges.length
-      ) {
-        submitLivenessEvidence();
-
-      } else {
-        Object.assign(attempt, {
-          stepStartedAt: performance.now(),
-          stepTrace: [],
-          stepFrames: [],
-          awaitReturn: false,
-          stepPulsePhase: 0,
-          stepHoldStreak: 0,
-          stepSawNeutral: false
-        });
-
-        renderChallengePills();
-      }
-    }
-
-  } catch (error) {
-    if (!current()) return;
-
-    state.trace = [];
-    state.frames = [];
-    state.start = performance.now();
-
-    console.error("SERVER_HEAD_TURN", error);
-
-    const message = "Head-turn guidance unavailable: " + error.message;
-    dom.challengeHint.textContent = message;
-    say(message, false);
-
-  } finally {
-    state.busy = false;
+    completeStep(liveness.stepIdx, group.map(f => ({ t_ms: f.t_ms - t0, blob: f.blob })));
   }
 }

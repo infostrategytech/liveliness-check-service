@@ -11,7 +11,11 @@ def test_health_reports_components_without_failing(make_client):
 
 def test_config_index_and_ops(make_client):
     client, _ = make_client()
-    assert "fps" in client.get("/config.json").json()
+    cfg = client.get("/config.json").json()
+    assert "fps" in cfg
+    # The browser and mobile capture guide use the same positioning rule as the server.
+    assert cfg["positioning"] == {"min_ratio": 0.25, "max_ratio": 0.75, "center_tolerance": 0.15,
+                                  "min_face_px": 112.0, "edge_margin": 0.02}
     assert "Liveness &amp; Face Match Console" in client.get("/").text
     assert client.get("/metrics").status_code == 200
     models = client.get("/v1/models").json()["models"]

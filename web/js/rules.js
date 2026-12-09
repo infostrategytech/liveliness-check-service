@@ -74,3 +74,35 @@ export function qualityFlags({ faceMinSide, sharpness, faceBrightness, bgBrightn
   }
   return flags;
 }
+
+/** 3x3 rotation (row-major rows) from a MediaPipe facial transformation matrix, columns normalised to drop scale.
+ *  Accepts 16 numbers in row-major or column-major order (told apart by where the translation sits). */
+export function rotationFromMatrix(d) {
+  const colMajor = Math.abs(d[12]) + Math.abs(d[13]) + Math.abs(d[14]) > Math.abs(d[3]) + Math.abs(d[7]) + Math.abs(d[11]);
+  const at = (r, c) => (colMajor ? d[c * 4 + r] : d[r * 4 + c]);
+  const R = [0, 1, 2].map(r => [0, 1, 2].map(c => at(r, c)));
+  for (let c = 0; c < 3; c++) {
+    const n = Math.hypot(R[0][c], R[1][c], R[2][c]);
+    if (!(n > 1e-8)) return null;
+    for (let r = 0; r < 3; r++) R[r][c] /= n;
+  }
+  return R;
+}
+
+/** Python: pipelines/frame_assessment/head_pose.py estimate_pose (raw degrees, MediaPipe camera coordinates). */
+export function estimatePose(d) {
+  const r = rotationFromMatrix(d);
+  if (!r) return null;
+  const deg = v => (v * 180) / Math.PI;
+  const cy = Math.hypot(r[0][0], r[1][0]);
+  const yaw = Math.atan2(-r[2][0], cy);
+  const pitch = cy > 1e-6 ? Math.atan2(r[2][1], r[2][2]) : Math.atan2(-r[1][2], r[1][1]);
+  const roll = cy > 1e-6 ? Math.atan2(r[1][0], r[0][0]) : 0;
+  return { yaw: deg(yaw), pitch: deg(pitch), roll: deg(roll) };
+}
+
+/** Python: head_pose.py challenge_pose. Own-left turn negative, looking up positive. */
+export function challengePose(d) {
+  const p = estimatePose(d);
+  return p && { yaw: -p.yaw, pitch: -p.pitch, roll: p.roll };
+}

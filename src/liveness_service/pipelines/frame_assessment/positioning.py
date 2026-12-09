@@ -14,7 +14,7 @@ class PositioningConfig:
     min_ratio: float = 0.25
     max_ratio: float = 0.75
     center_tolerance: float = 0.15
-    min_face_px: float = 150.0
+    min_face_px: float = 112.0
     edge_margin: float = 0.02
 
 

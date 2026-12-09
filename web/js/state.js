@@ -1,4 +1,7 @@
 export const IMG = 112;
+export const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+export const DEBUG = new URLSearchParams(location.search).has("debug");
 export const $ = id => document.getElementById(id);
 
 export const NICE_LABELS = {
@@ -15,7 +18,7 @@ export const dom = {
   margin: $("margin"), marginVal: $("marginVal"),
   nframes: $("nframes"), nframesVal: $("nframesVal"),
   model: $("model"), inferenceMode: $("inferenceMode"),
-  start: $("start"), fileInput: $("fileInput"), log: $("log"),
+  start: $("start"), cameraSelect: $("cameraSelect"), fileInput: $("fileInput"), log: $("log"),
   startLiveness: $("startLiveness"), cancelLiveness: $("cancelLiveness"),
   challengeTimer: $("challengeTimer"), challengeSteps: $("challengeSteps"),
   challengeProgress: $("challengeProgress"), challengeHint: $("challengeHint"),
@@ -34,12 +37,16 @@ export const appState = {
   lastQuality: null,
   lastImage: null,
   running: false,
-  config: { confidence: 0.5, presence_confidence: 0.5, tracking_confidence: 0.5, fps: 15 },
+  config: {
+    confidence: 0.5, presence_confidence: 0.5, tracking_confidence: 0.5, fps: 15,
+    // positioning and quality thresholds arrive from /config.json; rules.js holds the same defaults.
+  },
 };
 
 export function setStatus(text) { dom.status.textContent = text; }
 
 export function say(text, ok) {
+  appState.guideOk = Boolean(ok);  // drives the oval colour
   dom.banner.textContent = text;
   dom.banner.className = "banner " + (ok ? "ok" : "warn");
 }
@@ -122,7 +129,7 @@ export function applyThresholds(map, note, onAfter) {
 export async function loadRuntimeConfigAndThresholds(onSliderChange) {
   try {
     const cfgResp = await fetch("/config.json", { cache: "no-store" });
-    if (cfgResp.ok) appState.config = await cfgResp.json();
+    if (cfgResp.ok) appState.config = { ...appState.config, ...(await cfgResp.json()) };
   } catch { /* Keep defaults if runtime settings cannot be loaded. */ }
 
   try {

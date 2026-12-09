@@ -1,4 +1,5 @@
 // Mobile and web liveness requests use POST /v1/liveness/captures.
+import { IS_MOBILE } from "./state.js";
 
 
 const CAPTURES_URL = "/v1/liveness/captures";
@@ -29,7 +30,7 @@ function captureMetadata(hashes, kycSessionId, extra = {}) {
 async function postCapture(metadata, neutralBlob, stepBlobs = []) {
   const form = new FormData();
   form.append("metadata", JSON.stringify(metadata));
-  form.append("neutral_frame", neutralBlob, "neutral.jpg");
+  if (neutralBlob) form.append("neutral_frame", neutralBlob, "neutral.jpg");
   stepBlobs.forEach((b, i) => form.append("step_frames", b, `step_${i}.jpg`));
   const resp = await fetch(CAPTURES_URL, { method: "POST", body: form });
   const result = await resp.json().catch(() => ({}));
@@ -40,14 +41,31 @@ async function postCapture(metadata, neutralBlob, stepBlobs = []) {
   return result;
 }
 
-/** Encode a video frame for challenge evidence, capped at 1280px on the long side. */
-export function encodeFrame(video, maxSide = 1280) {
+/** Encode a video frame for challenge evidence. 960 px (720 on phones) keeps the face well above what the
+ *  landmarker needs while cutting upload size about 2.5x against full HD. */
+export function encodeFrame(video, maxSide = IS_MOBILE ? 720 : 960) {
   const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
   const cv = document.createElement("canvas");
   cv.width = Math.round(video.videoWidth * scale); cv.height = Math.round(video.videoHeight * scale);
   cv.getContext("2d").drawImage(video, 0, 0, cv.width, cv.height);
-  return toBlob(cv, 0.85);
+  return toBlob(cv, 0.8);
 }
+
+/** Streamed step: send one challenge's frames as soon as it is done, while the user does the next one.
+ *  The server answers STEP_ACCEPTED or STEP_RETRY in a few hundred ms. No neutral file is re-sent. */
+export async function postChallengeStep(liveness, idx) {
+  const group = liveness.frameGroups[idx];
+  const frames = await Promise.all(group.map(f => f.blob));
+  const hashes = await Promise.all(frames.map(sha256Hex));
+  const metadata = captureMetadata([liveness.neutralSha, ...hashes], liveness.kycSessionId, {
+    challenge_id: liveness.sessionId,
+    challenge_nonce: liveness.nonce,
+    challenge_evidence: { groups: [group.map(f => f.t_ms)], step_index: idx },
+  });
+  return postCapture(metadata, null, frames);
+}
+
+export async function neutralHash(blob) { return sha256Hex(blob); }
 
 /** Passive stage: neutral selfie only. Returns STEP_UP_REQUIRED with the challenge session, or a final verdict.
  *  The blob is kept: the challenge session is bound to this exact neutral frame. */
@@ -64,8 +82,10 @@ export async function postPassiveGate(neutralCanvas, kycSessionId) {
 export async function postChallengeVerification(liveness) {
   const neutralBlob = liveness.neutralBlob;
   const previewUrl = URL.createObjectURL(neutralBlob);
-  const groups = liveness.frameGroups.map(g => g.map(f => f.t_ms));
-  const frames = await Promise.all(liveness.frameGroups.flat().map(f => f.blob));
+  // Steps the server already accepted go as empty groups; only the others carry frames.
+  const sendFrames = i => liveness.stepState[i] !== "accepted";
+  const groups = liveness.frameGroups.map((g, i) => (sendFrames(i) ? g.map(f => f.t_ms) : []));
+  const frames = await Promise.all(liveness.frameGroups.flatMap((g, i) => (sendFrames(i) ? g : [])).map(f => f.blob));
   const hashes = await Promise.all([neutralBlob, ...frames].map(sha256Hex));
   const metadata = captureMetadata(hashes, liveness.kycSessionId, {
     challenge_id: liveness.sessionId,
@@ -74,22 +94,4 @@ export async function postChallengeVerification(liveness) {
   });
   const result = await postCapture(metadata, neutralBlob, frames);
   return { result, previewUrl };
-}
-
-// Advisory guidance only; final verification independently measures uploaded pixels.
-export async function postHeadTurnGuidance(code, frame, t_ms, trace) {
-  const form = new FormData();
-  form.append("frame", await frame, "frame.jpg");
-  form.append("code", code);
-  form.append("t_ms", String(t_ms));
-  form.append("trace", JSON.stringify(trace));
-  const response = await fetch("/api/demo/liveness/guidance", {method: "POST", body: form, signal: AbortSignal.timeout(5000)});
-  if (response.status === 404) {
-    throw new Error("Camera guidance requires ENABLE_DEMO_ENDPOINTS=true in a development server.");
-  }
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(typeof error.detail === "string" ? error.detail : `Guidance HTTP ${response.status}`);
-  }
-  return response.json();
 }
