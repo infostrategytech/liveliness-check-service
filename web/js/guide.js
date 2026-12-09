@@ -18,10 +18,10 @@ const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 /** Oval geometry, shared with anything that needs to know where the guide is (canvas pixels). */
 export function ovalGeometry(w, h) {
   const s = Math.min(w, h);
-  // 58% of the short side wide, 1.3x taller than wide: a face filling it sits around 45% of the short side,
-  // the middle of the size range the server accepts.
-  const rx = s * 0.29, ry = rx * 1.3;
-  return { cx: w / 2, cy: h / 2, rx, ry: Math.min(ry, h * 0.46), s };
+  // 66% of the short side wide, 1.32x taller than wide. A face filling it is about half the short side: big
+  // enough for sharp crops, still well inside the 25-75% the server accepts.
+  const rx = s * 0.33, ry = rx * 1.32;
+  return { cx: w / 2, cy: h / 2, rx, ry: Math.min(ry, h * 0.45), s };
 }
 
 /**

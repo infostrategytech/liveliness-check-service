@@ -1,6 +1,7 @@
 import { FaceLandmarker, FaceDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
 import { appState, dom, IS_MOBILE, setStatus } from "./state.js";
 import { challengePose, POSITIONING_DEFAULTS, positioningGuidance } from "./rules.js";
+import { ovalGeometry } from "./guide.js";
 
 const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm";
 
@@ -135,8 +136,11 @@ export function extractFaceMetrics(landmarks, blendshapes, width, height, matrix
   };
 }
 
-/** Server positioning rule (rules.js, thresholds from /config.json) applied to the landmark box. */
+/** Server positioning rule (rules.js, thresholds from /config.json) applied to the landmark box, plus a nudge to
+ *  fill the oval: the server accepts faces from 25% of the short side, but bigger faces give better captures. */
 export function positioningIssue(box, frameW, frameH) {
+  const { rx } = ovalGeometry(frameW, frameH);
+  if (frameW && frameH && box.width < rx * 2 * 0.62) return "Move closer to fill the oval.";
   return positioningGuidance({ x: box.originX, y: box.originY, width: box.width, height: box.height }, frameW, frameH,
                              { ...POSITIONING_DEFAULTS, ...(appState.config.positioning || {}) });
 }
