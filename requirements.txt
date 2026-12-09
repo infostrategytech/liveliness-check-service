@@ -1,22 +1,3 @@
-# Computer Vision and Machine Learning
-mediapipe
-numpy>=1.24
-onnxruntime>=1.17
-
-# Image Processing and Visualization
-opencv-contrib-python
-pillow>=10
-matplotlib
-
-# API Server and Configuration
-fastapi>=0.110,<1
-uvicorn[standard]>=0.27,<1
-python-multipart>=0.0.9
-pydantic>=2
-pydantic-settings>=2
-
-# Testing and Code Quality
-pytest
-pytest-cov
-httpx
-ruff
+# The package and its dependencies are declared in pyproject.toml. This file installs them for tooling that
+# expects a requirements file. For development use: pip install -e ".[dev]"
+-e .

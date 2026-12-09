@@ -1,7 +1,7 @@
 import { $, appState, applyThresholds, clearBars, dom, loadRuntimeConfigAndThresholds, resetOcclusionFlags, say, setStatus, updateFlags } from "./state.js";
 import { activeDelegate, closeDetectors, drawOverlay, extractFaceMetrics, imageDetector, loadDetectors, positioningIssue, videoLandmarker } from "./tracker.js";
 import { analyzeWithBackend, assessBrowserQuality, checkBackendHealth, drawFaceCrop, loadBrowserModel, onnxSession, toTensor } from "./occlusion.js";
-import { advanceLiveness, beginLivenessSession, liveness, resetLiveness, setChallengePaused } from "./challenge.js";
+import { advanceLiveness, beginLivenessSession, isHeadTurnActive, liveness, resetLiveness, setChallengePaused } from "./challenge.js";
 import { clearPadBar, padState, pollLivePad } from "./passive.js";
 
 let stream = null, rafId = null, generation = 0, lastVideoTime = -1, latestBox = null, logCount = 0;
@@ -43,7 +43,10 @@ async function loop(token) {
     const occluded = Boolean(padState.spoofFlag || appState.flags.glasses?.flag || appState.flags.covered_lower_face?.flag || appState.flags.other_occlusion?.flag);
     drawOverlay(metrics, nFaces, occluded, Boolean(liveness?.pausedReason), +dom.margin.value);
 
-    if (!metrics) {
+    if (isHeadTurnActive()) {
+      // The server evaluates the turn frames and supplies the guidance for this step.
+      advanceLiveness(metrics, nFaces, null);
+    } else if (!metrics) {
       latestBox = null; resetOcclusionFlags(); clearBars(); clearPadBar(); appState.lastQuality = null;
       if (liveness?.phase === "CHALLENGE") setChallengePaused("Position your face within the frame.");
       else { if (liveness?.phase === "NEUTRAL") liveness.neutralStreak = 0; say("Position your face within the frame.", false); }

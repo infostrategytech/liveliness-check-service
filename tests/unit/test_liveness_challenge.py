@@ -1,10 +1,11 @@
 
 import io
 import time
+
 import numpy as np
 from PIL import Image
 
-from app.services.liveness_challenge import CHALLENGE_CATALOG, GENERIC_SECURITY_MESSAGE, LivenessChallengeManager
+from liveness_service.pipelines.liveness import CHALLENGE_CATALOG, GENERIC_SECURITY_MESSAGE, LivenessChallengeManager
 
 
 def _frame(seed: int, sx: int = 0, sy: int = 0, bg: int = 135, eyes_closed: bool = False, mouth_open: bool = False) -> bytes:

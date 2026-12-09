@@ -26,10 +26,11 @@ class FaceDetectionService:
         import numpy as np
         image = self.mp.Image(image_format=self.mp.ImageFormat.SRGB,
                               data=np.ascontiguousarray(rgb))
-        return [DetectedFace(FaceBox(d.bounding_box.origin_x, d.bounding_box.origin_y,
+        faces = [DetectedFace(FaceBox(d.bounding_box.origin_x, d.bounding_box.origin_y,
                                      d.bounding_box.width, d.bounding_box.height),
                              float(d.categories[0].score))
                 for d in self.model.detect(image).detections]
+        return sorted(faces, key=lambda face: face.confidence, reverse=True)
 
     def close(self):
         self.model.close()

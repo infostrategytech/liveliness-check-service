@@ -1,12 +1,12 @@
 import numpy as np
 import pytest
 
-from app.utils.image_processing import (
-    validate_image,
+from liveness_service.core.image import (
     convert_bgr_to_rgb,
     convert_to_grayscale,
     get_image_dimensions,
     load_image,
+    validate_image,
 )
 
 

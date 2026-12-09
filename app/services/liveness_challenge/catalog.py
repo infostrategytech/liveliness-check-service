@@ -85,21 +85,26 @@ CHALLENGE_CATALOG: Dict[str, Dict[str, Any]] = {
 def pick_random_challenges(count: int = 3, rng: secrets.SystemRandom | None = None) -> List[str]:
     sys_rng = rng or secrets.SystemRandom()
     bounded = max(1, min(count, len(CHALLENGE_CATALOG)))
-    if bounded == 3:
-        selected = ["TURN_LEFT", "TURN_RIGHT", sys_rng.choice(("NOD_UP", *EXPRESSION_CHALLENGES))]
-        sys_rng.shuffle(selected)
-        return selected
-    selected: List[str] = []
-
-    if bounded >= 2:
-        selected.append(sys_rng.choice(POSE_CHALLENGES))
-        selected.append(sys_rng.choice(EXPRESSION_CHALLENGES))
-
-    remaining = [code for code in CHALLENGE_CATALOG if code not in selected]
-    while len(selected) < bounded and remaining:
-        pick = sys_rng.choice(remaining)
-        selected.append(pick)
-        remaining.remove(pick)
-
-    sys_rng.shuffle(selected)
+    # Adapted from OpenBiometrics ChallengeSequence: avoid consecutive
+    # similar actions; retain cryptographic randomness and unique actions.
+    remaining = list(CHALLENGE_CATALOG)
+    selected = []
+    similar = {"TURN_LEFT", "TURN_RIGHT"}
+    while len(selected) < bounded:
+        candidates = [c for c in remaining if not (selected and selected[-1] in similar and c in similar)]
+        choice = sys_rng.choice(candidates or remaining)
+        selected.append(choice)
+        remaining.remove(choice)
     return selected
+
+
+# Server-derived geometry thresholds adapted from OpenBiometrics.
+# Legacy client telemetry retains its original catalog.
+SERVER_CHALLENGE_CATALOG = {code: dict(spec) for code, spec in CHALLENGE_CATALOG.items()}
+SERVER_CHALLENGE_CATALOG['BLINK'].update(direction='below', threshold=0.20, neutral_min=0.22)
+SERVER_CHALLENGE_CATALOG['SMILE'].update(threshold=0.42, neutral_delta=0.035)
+SERVER_CHALLENGE_CATALOG['NOD_UP'].update(direction='negative')
+
+SERVER_CHALLENGE_CATALOG['OPEN_MOUTH'].update(metric='mar', threshold=0.6, neutral_max=0.6, instruction='Open your mouth')
+for _spec in SERVER_CHALLENGE_CATALOG.values():
+    _spec['hold_frames'] = 1

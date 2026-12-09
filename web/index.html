@@ -8,9 +8,12 @@
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 </head>
 <body>
-<header>
-  <h1>In-House Liveness Check &amp; Occlusion Classifier</h1>
-  <p class="sub">Local MediaPipe FaceLandmarker + ONNX occlusion checks + server-verified 3-step randomized liveness challenges.</p>
+<header class="topbar">
+  <div>
+    <h1>Liveness &amp; Face Match Console</h1>
+    <p class="sub">Guided capture, server-verified 3-step challenges, passive anti-spoofing and 1:1 face match, on your own models. <a href="/static/guided.html">Server-guided check (dev)</a></p>
+  </div>
+  <div id="healthChips" class="health-chips"><span class="hchip">Checking services...</span></div>
 </header>
 
 <main>
@@ -25,7 +28,7 @@
 
     <div class="liveness-box">
       <div class="liveness-head">
-        <strong>Liveness Check (Passive PAD + Step-Up Challenge)</strong>
+        <strong>Liveness Check (Passive PAD + 3 Active Challenges)</strong>
         <div class="btn-group">
           <span id="challengeTimer" class="timer">Idle</span>
           <button id="startLiveness" class="accent" type="button">Start Liveness Check</button>
@@ -125,8 +128,288 @@
       <div id="log">No snapshots logged yet.</div>
     </div>
   </section>
+
+<section class="card fm-card" id="faceMatch">
+  <div class="fm-head">
+    <div>
+      <h2>Face Match</h2>
+      <p class="sub">Compare the live capture with an ID photo, exactly as the Backend's <code>/v1/face-match</code> call would.</p>
+    </div>
+    <div class="fm-controls">
+      <label class="fm-field">ID type
+        <select id="fmIdType"><option>BVN</option><option>NIN</option></select>
+      </label>
+      <label class="fm-field fm-thr">Threshold <b id="fmThrVal">0.35</b>
+        <input id="fmThreshold" type="range" min="0.10" max="0.80" step="0.01" value="0.35">
+      </label>
+      <button id="fmCompare" class="accent" type="button" disabled>Compare faces</button>
+    </div>
+  </div>
+
+  <div class="fm-grid">
+    <div class="fm-slot">
+      <div class="fm-slot-head">
+        <span class="fm-tag">Live capture</span>
+        <div class="seg">
+          <button id="fmUseLive" class="seg-btn active" type="button">From liveness</button>
+          <button id="fmUseUpload" class="seg-btn" type="button">Upload photo</button>
+        </div>
+      </div>
+      <div id="fmSelfieDrop" class="fm-drop">
+        <img id="fmSelfieImg" alt="Live capture" hidden>
+        <div id="fmSelfieEmpty" class="fm-empty">Pass a liveness check to fill this, or switch to Upload photo.</div>
+        <input id="fmSelfieFile" type="file" accept="image/*" hidden>
+      </div>
+      <div id="fmSelfieQ" class="fm-quality"></div>
+    </div>
+
+    <div class="fm-vs"><span>vs</span></div>
+
+    <div class="fm-slot">
+      <div class="fm-slot-head">
+        <span class="fm-tag">ID photo (mock BVN/NIN)</span>
+        <label class="seg-btn file-label">Choose file<input id="fmIdFile" type="file" accept="image/*" hidden></label>
+      </div>
+      <div id="fmIdDrop" class="fm-drop">
+        <img id="fmIdImg" alt="ID photo" hidden>
+        <div id="fmIdEmpty" class="fm-empty">Drop or choose the photo the Backend would fetch from the provider.</div>
+      </div>
+      <div id="fmIdQ" class="fm-quality"></div>
+    </div>
+  </div>
+
+  <div id="fmResult" class="fm-result" hidden>
+    <div class="fm-score">
+      <div class="fm-score-num" id="fmScore">0.00</div>
+      <div class="fm-score-lbl">similarity</div>
+    </div>
+    <div class="fm-main">
+      <div id="fmBadge" class="badge">-</div>
+      <div class="gauge">
+        <div id="fmBand" class="gauge-band"></div>
+        <div id="fmFill" class="gauge-fill"></div>
+        <div id="fmTick" class="gauge-tick"></div>
+      </div>
+      <div class="gauge-scale"><span>0.0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1.0</span></div>
+      <div id="fmMeta" class="stats"></div>
+    </div>
+  </div>
+  <details id="fmDetails" class="fm-details" hidden>
+    <summary>Signed response sent to Backend</summary>
+    <pre id="fmJson"></pre>
+  </details>
+</section>
 </main>
 
+<script type="module">import { initFaceMatch } from "/static/js/face_match.js"; initFaceMatch();</script>
 <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>
+
+<!-- <!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liveness Check &amp; Occlusion Service</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>Liveness &amp; Face Match Console</h1>
+    <p class="sub">Guided capture, server-verified 3-step challenges, passive anti-spoofing and 1:1 face match, on your own models. <a href="/static/guided.html">Server-guided check (dev)</a></p>
+  </div>
+  <div id="healthChips" class="health-chips"><span class="hchip">Checking services...</span></div>
+</header>
+
+<main>
+  <section class="card">
+    <div id="stage" class="stage mirror">
+      <video id="video" playsinline muted></video>
+      <img id="photo" alt="Uploaded test frame">
+      <canvas id="overlay"></canvas>
+    </div>
+    <div id="banner" class="banner">Press Start Liveness Check or Start camera to begin.</div>
+    <div id="status"></div>
+
+    <div class="liveness-box">
+      <div class="liveness-head">
+        <strong>Liveness Check (Passive PAD + 3 Active Challenges)</strong>
+        <div class="btn-group">
+          <span id="challengeTimer" class="timer">Idle</span>
+          <button id="startLiveness" class="accent" type="button">Start Liveness Check</button>
+          <button id="cancelLiveness" class="small" type="button" hidden>Cancel</button>
+        </div>
+      </div>
+
+      <div id="challengeSteps" class="steps">
+        <div class="step-pill">Step 1: Random</div>
+        <div class="step-pill">Step 2: Random</div>
+        <div class="step-pill">Step 3: Random</div>
+      </div>
+
+      <div class="progress-track"><div id="challengeProgress" class="progress-fill"></div></div>
+      <div id="challengeHint" class="stats">Server picks 3 random challenges per session, issues a one-time nonce, and verifies transitions + anti-replay on the captured frames.</div>
+
+      <div class="pose-grid">
+        <div class="pose-cell">Yaw<b id="mYaw">0°</b></div>
+        <div class="pose-cell">Pitch<b id="mPitch">0°</b></div>
+        <div class="pose-cell">Smile<b id="mSmile">0%</b></div>
+        <div class="pose-cell">Blink<b id="mBlink">0%</b></div>
+        <div class="pose-cell">Jaw<b id="mJaw">0%</b></div>
+      </div>
+
+      <div id="verdictBox" class="verdict" hidden>
+        <div class="verdict-top">
+          <img id="verdictSelfie" alt="Verified selfie" hidden>
+          <div>
+            <div id="verdictTitle" class="verdict-title"></div>
+            <div id="verdictSub" class="stats"></div>
+          </div>
+        </div>
+        <pre id="verdictJson"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="ctl">
+      <button id="start" class="primary" type="button">Start camera</button>
+      <label class="file-btn">Test image<input id="fileInput" type="file" accept="image/*"></label>
+      <select id="inferenceMode" title="Inference location">
+        <option value="browser">Browser ONNX (Fastest)</option>
+        <option value="backend">Local server backend</option>
+      </select>
+      <select id="model" title="Model file">
+        <option value="/models/occlusion_fp32.onnx">FP32 model</option>
+        <option value="/models/occlusion_int8.onnx">INT8 model</option>
+      </select>
+    </div>
+
+    <div class="ctl">
+      <span class="muted-label">Thresholds:</span>
+      <button id="presetSafe" class="small" type="button">Unified 0.50</button>
+      <button id="presetJson" class="small" type="button">Reload thresholds.json</button>
+    </div>
+
+    <div id="bars"></div>
+
+    <div class="bar-block" id="padBlock">
+      <div class="row">
+        <label>Anti-Spoof (Live)</label>
+        <div class="track"><div id="padFill" class="fill"></div><div id="padTick" class="tick" style="left:35%"></div></div>
+        <span id="padPct" class="pct">n/a</span>
+        <span id="padChip" class="chip">wait</span>
+      </div>
+      <div id="padMeta" class="stats">Multi-scale Passive PAD runs simultaneously in real time.</div>
+    </div>
+
+    <div class="ctl">
+      <span>Crop margin</span>
+      <input id="margin" type="range" min="1.0" max="2.2" step="0.05" value="1.45">
+      <span id="marginVal">1.45</span>
+    </div>
+    <div class="ctl">
+      <span>Frames to confirm</span>
+      <input id="nframes" type="range" min="1" max="12" step="1" value="5">
+      <span id="nframesVal">5</span>
+    </div>
+
+    <div class="flex">
+      <div>
+        <canvas id="crop" width="112" height="112"></canvas>
+        <div class="stats">112x112 model input</div>
+      </div>
+      <div class="stats" id="stats">Latency: n/a<br>FPS: n/a<br>Tracker: loading...</div>
+    </div>
+
+    <div class="log-wrap">
+      <div class="log-head">
+        <strong>Snapshot log</strong>
+        <div class="btn-group">
+          <button id="logBtn" class="small" type="button">Log current</button>
+          <button id="clearLogBtn" class="small" type="button">Clear</button>
+        </div>
+      </div>
+      <div id="log">No snapshots logged yet.</div>
+    </div>
+  </section>
+
+<section class="card fm-card" id="faceMatch">
+  <div class="fm-head">
+    <div>
+      <h2>Face Match</h2>
+      <p class="sub">Compare the live capture with an ID photo, exactly as the Backend's <code>/v1/face-match</code> call would.</p>
+    </div>
+    <div class="fm-controls">
+      <label class="fm-field">ID type
+        <select id="fmIdType"><option>BVN</option><option>NIN</option></select>
+      </label>
+      <label class="fm-field fm-thr">Threshold <b id="fmThrVal">0.35</b>
+        <input id="fmThreshold" type="range" min="0.10" max="0.80" step="0.01" value="0.35">
+      </label>
+      <button id="fmCompare" class="accent" type="button" disabled>Compare faces</button>
+    </div>
+  </div>
+
+  <div class="fm-grid">
+    <div class="fm-slot">
+      <div class="fm-slot-head">
+        <span class="fm-tag">Live capture</span>
+        <div class="seg">
+          <button id="fmUseLive" class="seg-btn active" type="button">From liveness</button>
+          <button id="fmUseUpload" class="seg-btn" type="button">Upload photo</button>
+        </div>
+      </div>
+      <div id="fmSelfieDrop" class="fm-drop">
+        <img id="fmSelfieImg" alt="Live capture" hidden>
+        <div id="fmSelfieEmpty" class="fm-empty">Pass a liveness check to fill this, or switch to Upload photo.</div>
+        <input id="fmSelfieFile" type="file" accept="image/*" hidden>
+      </div>
+      <div id="fmSelfieQ" class="fm-quality"></div>
+    </div>
+
+    <div class="fm-vs"><span>vs</span></div>
+
+    <div class="fm-slot">
+      <div class="fm-slot-head">
+        <span class="fm-tag">ID photo (mock BVN/NIN)</span>
+        <label class="seg-btn file-label">Choose file<input id="fmIdFile" type="file" accept="image/*" hidden></label>
+      </div>
+      <div id="fmIdDrop" class="fm-drop">
+        <img id="fmIdImg" alt="ID photo" hidden>
+        <div id="fmIdEmpty" class="fm-empty">Drop or choose the photo the Backend would fetch from the provider.</div>
+      </div>
+      <div id="fmIdQ" class="fm-quality"></div>
+    </div>
+  </div>
+
+  <div id="fmResult" class="fm-result" hidden>
+    <div class="fm-score">
+      <div class="fm-score-num" id="fmScore">0.00</div>
+      <div class="fm-score-lbl">similarity</div>
+    </div>
+    <div class="fm-main">
+      <div id="fmBadge" class="badge">-</div>
+      <div class="gauge">
+        <div id="fmBand" class="gauge-band"></div>
+        <div id="fmFill" class="gauge-fill"></div>
+        <div id="fmTick" class="gauge-tick"></div>
+      </div>
+      <div class="gauge-scale"><span>0.0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1.0</span></div>
+      <div id="fmMeta" class="stats"></div>
+    </div>
+  </div>
+  <details id="fmDetails" class="fm-details" hidden>
+    <summary>Signed response sent to Backend</summary>
+    <pre id="fmJson"></pre>
+  </details>
+</section>
+</main>
+
+<script type="module">import { initFaceMatch } from "/static/js/face_match.js"; initFaceMatch();</script>
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html> -->

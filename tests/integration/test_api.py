@@ -1,0 +1,27 @@
+def test_health_reports_components_without_failing(make_client):
+    client, _ = make_client()
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] in ("ok", "degraded")
+    assert set(body["components"]) == {"frame_assessor", "occlusion_gate", "pad_model", "face_match"}
+    assert body["liveness_challenges_available"] == 6
+    assert r.headers["x-content-type-options"] == "nosniff" and r.headers["x-request-id"]
+
+
+def test_config_index_and_ops(make_client):
+    client, _ = make_client()
+    assert "fps" in client.get("/config.json").json()
+    assert "Liveness &amp; Face Match Console" in client.get("/").text
+    assert client.get("/metrics").status_code == 200
+    models = client.get("/v1/models").json()["models"]
+    assert models["face_embedder"]["commercial_use"] is False
+    assert client.get("/.well-known/jwks.json").json()["keys"][0]["alg"] == "ES256"
+    assert client.get("/models/unknown.bin").status_code == 404
+
+
+def test_challenge_catalog_and_retired_routes(make_client):
+    client, _ = make_client()
+    assert len(client.get("/v1/liveness/challenges").json()["challenges"]) == 6
+    for path in ("/api/liveness/passive", "/api/liveness/verify", "/api/liveness/session"):
+        assert client.post(path).status_code in (404, 405)

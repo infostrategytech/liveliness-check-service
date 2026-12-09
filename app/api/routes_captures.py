@@ -45,7 +45,7 @@ def process_passive(request, data, debug=False, force_active=False):
                                   get_challenge_manager(), 3)
     logger.info('Passive capture result: status=%s reason=%s force_active=%s', result.get('status'), result.get('reason_code'), force_active)
     if force_active and result['status'] == 'SUCCESSFUL':
-        result.update(status='STEP_UP_REQUIRED', reason_code='LOCAL_ACTIVE_TEST',
+        result.update(status='STEP_UP_REQUIRED', reason_code='ACTIVE_VERIFICATION_REQUIRED',
                       user_message='Complete all three liveness challenges.', verified_selfie_sha256=None,
                       step_up_session=get_challenge_manager().create_session(num_challenges=3))
     if debug:
@@ -93,7 +93,10 @@ async def process_capture(request: Request, metadata: str = Form(...),
                 assessment = await run_in_threadpool(get_face_assessment_service(request).analyze, image)
             except (ValueError, OSError) as exc:
                 raise HTTPException(400, 'Invalid guidance image') from exc
-            movement = measure(assessment) if assessment['status'] == 'OK' else None
+            try:
+                movement = measure(assessment) if assessment['status'] == 'OK' else None
+            except ValueError as exc:
+                raise HTTPException(400, 'Invalid movement landmarks') from exc
             response = {'status': 'GUIDANCE_ONLY', 'face_assessment': assessment,
                         'user_message': assessment['instruction'], 'movement': movement}
             # Client history is advisory ONLY. Final submission derives all samples from pixels.
@@ -114,9 +117,11 @@ async def process_capture(request: Request, metadata: str = Form(...),
         else:
             result = await run_in_threadpool(process_passive, request, data,
                                              request.query_params.get("debug") == "1",
-                                             request.query_params.get("force_active") == "1")
+                                             True)
             session = result.get('step_up_session')
             if session and session.get('nonce'):
+                from app.services.liveness_challenge.catalog import SERVER_CHALLENGE_CATALOG
+                session['challenges'] = [dict(SERVER_CHALLENGE_CATALOG[c['code']]) for c in session['challenges']]
                 get_challenge_manager().store.bind_capture(session['session_id'], capture.kyc_session_id, sha256_bytes(data))
         return {'package_id': capture.package_id, 'kyc_session_id': capture.kyc_session_id, **result}
     finally:

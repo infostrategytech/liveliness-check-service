@@ -74,10 +74,8 @@ class FaceAssessmentService:
             points = landmarks.face_landmarks[0]
             result['landmarks'] = {'count': len(points), 'points': [dict(x=float(p.x), y=float(p.y), z=float(p.z)) for p in points],
                                    'blendshapes': {c.category_name: float(c.score) for c in landmarks.face_blendshapes[0]} if landmarks.face_blendshapes else {}}
-            if len(landmarks.facial_transformation_matrixes) != 1:
-                return fail('POSE_UNAVAILABLE')
             try:
-                result['head_pose'] = estimate_pose(landmarks.facial_transformation_matrixes[0])
+                result['head_pose'] = estimate_pose(result['landmarks']['points'], image.width, image.height)
             except ValueError:
                 return fail('POSE_UNAVAILABLE')
         result.update(status='OK', reason_code='OK', instruction='Frame assessment complete.')
