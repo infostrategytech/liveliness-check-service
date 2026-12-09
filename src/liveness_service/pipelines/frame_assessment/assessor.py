@@ -4,7 +4,7 @@ from threading import Lock
 import numpy as np
 
 from liveness_service.core.types import QualityConfig
-from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose
+from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose, estimate_pose_from_landmarks
 from liveness_service.pipelines.frame_assessment.positioning import (
     DEFAULT_POSITIONING,
     PositioningConfig,
@@ -88,11 +88,17 @@ class FrameAssessor:
             points = landmarks.face_landmarks[0]
             result['landmarks'] = {'count': len(points), 'points': [dict(x=float(p.x), y=float(p.y), z=float(p.z)) for p in points],
                                    'blendshapes': {c.category_name: float(c.score) for c in landmarks.face_blendshapes[0]} if landmarks.face_blendshapes else {}}
-            if len(landmarks.facial_transformation_matrixes) != 1:
-                return fail('POSE_UNAVAILABLE')
+            pose = None
             try:
-                result['head_pose'] = estimate_pose(landmarks.facial_transformation_matrixes[0])
+                pose = estimate_pose_from_landmarks(points, image.width, image.height)
             except ValueError:
+                if len(landmarks.facial_transformation_matrixes) == 1:
+                    try:
+                        pose = estimate_pose(landmarks.facial_transformation_matrixes[0])
+                    except ValueError:
+                        pose = None
+            if pose is None:
                 return fail('POSE_UNAVAILABLE')
+            result['head_pose'] = pose
         result.update(status='OK', reason_code='OK', instruction='Frame assessment complete.')
         return result

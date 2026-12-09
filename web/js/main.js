@@ -1,5 +1,5 @@
 import { $, appState, applyThresholds, clearBars, dom, loadRuntimeConfigAndThresholds, resetOcclusionFlags, say, setStatus, updateFlags } from "./state.js";
-import { activeDelegate, closeDetectors, extractFaceMetrics, imageDetector, loadDetectors, nextTimestamp, noteDetection, positioningIssue, videoLandmarker } from "./tracker.js";
+import { activeDelegate, closeDetectors, extractFaceMetrics, imageDetector, loadDetectors, nextTimestamp, noteDetection, positioningIssue, resetPoseSmoothing, videoLandmarker } from "./tracker.js";
 import { attachStream, openCamera, populateCameraPicker, rememberCamera } from "./camera.js";
 import { drawGuide } from "./guide.js";
 import { analyzeWithBackend, assessBrowserQuality, checkBackendHealth, drawFaceCrop, loadBrowserModel, onnxSession, toTensor } from "./occlusion.js";
@@ -36,7 +36,7 @@ function fitStage() {
 }
 
 let stream = null, rafId = null, generation = 0, lastVideoTime = -1, latestBox = null, logCount = 0;
-let lastBackendAt = 0, lastQualityAt = 0, lastOccAt = 0, occBusy = false, latencyEma = null, fpsEma = null, lastFrameAt = performance.now();
+let lastBackendAt = 0, lastQualityAt = 0, lastOccAt = 0, occBusy = false, latencyEma = null, fpsEma = null, lastFrameAt = performance.now(), faceLostAt = null;
 
 function updateIdleBanner(metrics, nFaces, quality) {
   const posMsg = positioningIssue(metrics.box, dom.video.videoWidth, dom.video.videoHeight), f = appState.flags, qf = quality?.flags || [];
@@ -67,7 +67,7 @@ async function loop(token) {
       noteDetection(nFaces);
       let bestArea = -1;
       (res.faceLandmarks || []).forEach((lms, i) => {
-        const m = extractFaceMetrics(lms, res.faceBlendshapes?.[i], w, h, res.facialTransformationMatrixes?.[i]);
+        const m = extractFaceMetrics(lms, res.faceBlendshapes?.[i], w, h, res.facialTransformationMatrixes?.[i], now);
         const area = m.box.width * m.box.height;
         if (area > bestArea) { bestArea = area; metrics = m; }
       });
@@ -77,15 +77,23 @@ async function loop(token) {
 
     if (!metrics) {
       latestBox = null; resetOcclusionFlags(); clearBars(); clearPadBar(); appState.lastQuality = null;
-      if (liveness?.phase === "CHALLENGE") setChallengePaused("Position your face within the frame.");
-      else { if (liveness?.phase === "NEUTRAL") liveness.neutralStreak = 0; say("Position your face within the frame.", false); }
+      if (faceLostAt === null) faceLostAt = now;
+      if (now - faceLostAt >= 250) resetPoseSmoothing();
+      if (liveness?.phase === "CHALLENGE") {
+        // Brief grace (< 250 ms) avoids wiping an in-progress head turn on a 1-frame detector flicker.
+        if (now - faceLostAt >= 250) setChallengePaused("Position your face within the frame.");
+      } else {
+        if (liveness?.phase === "NEUTRAL") liveness.neutralStreak = 0;
+        say("Position your face within the frame.", false);
+      }
     } else {
+      faceLostAt = null;
       latestBox = metrics.box;
       // The 112 px crop feeds occlusion and quality only, so build it only when one of them runs this frame.
       const needCrop = !appState.lastQuality || now - lastQualityAt >= 400 || (onnxSession && now - lastOccAt >= 150);
       const cropData = needCrop ? drawFaceCrop(dom.video, metrics.box, +dom.margin.value) : null;
       if (!liveness || liveness.phase === "DONE") {
-        dom.mYaw.textContent = `${metrics.yaw.toFixed(0)}°`; dom.mPitch.textContent = `${(metrics.rawPitch + 11).toFixed(0)}°`;  // 0 when facing the camera
+        dom.mYaw.textContent = `${metrics.yaw.toFixed(0)}°`; dom.mPitch.textContent = `${metrics.rawPitch.toFixed(0)}°`;
         dom.mSmile.textContent = `${(metrics.smile * 100).toFixed(0)}%`; dom.mBlink.textContent = `${(metrics.blink * 100).toFixed(0)}%`;
         dom.mJaw.textContent = `${(metrics.jaw_open * 100).toFixed(0)}%`;
       }

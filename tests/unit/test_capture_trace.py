@@ -23,6 +23,35 @@ def test_relative_pose_needs_return_to_neutral():
     assert not ok and reason == "RETURN_TO_NEUTRAL"
 
 
+def test_so3_quaternion_trace_handles_low_tilted_phone_baseline():
+    import numpy as np
+    from liveness_service.pipelines.frame_assessment.head_pose import (
+        RIGID_CANONICAL_POINTS,
+        challenge_pose,
+        estimate_pose_with_quaternion,
+    )
+    from tests.parity.generate_cases import pose_matrix
+
+    r_base = pose_matrix(0.0, 32.0, 20.0, 1.0, [0, 0, 0])[:3, :3]  # phone held low (-32 pitch) & rolled +20 deg
+    r_left = r_base @ pose_matrix(15.0, 0.0, 0.0, 1.0, [0, 0, 0])[:3, :3]
+    r_up = r_base @ pose_matrix(0.0, -12.0, 0.0, 1.0, [0, 0, 0])[:3, :3]
+
+    def sample(rmat, t_ms):
+        max_id = max(i for i, _ in RIGID_CANONICAL_POINTS) + 1
+        pts = [{"x": 0.5, "y": 0.5, "z": 0.0} for _ in range(max_id)]
+        for idx, pt in RIGID_CANONICAL_POINTS:
+            rot = rmat @ np.array(pt, dtype=np.float64) * 15.0
+            pts[idx] = {"x": 0.5 + float(rot[0]) / 1280, "y": 0.5 - float(rot[1]) / 720, "z": -float(rot[2]) / 1280}
+        raw, q = estimate_pose_with_quaternion(pts, 1280, 720)
+        ch = challenge_pose(raw)
+        return {"t_ms": t_ms, "face_count": 1, "yaw": ch["yaw"], "pitch": ch["pitch"], "pose_q": q}
+
+    turn_trace = [sample(r_base, i * 100) for i in range(3)] + [sample(r_left, i * 100) for i in range(3, 7)] + [sample(r_base, 700)]
+    up_trace = [sample(r_base, i * 100) for i in range(3)] + [sample(r_up, i * 100) for i in range(3, 7)] + [sample(r_base, 700)]
+    assert evaluate_capture_trace("TURN_LEFT", turn_trace)[0]
+    assert evaluate_capture_trace("NOD_UP", up_trace)[0]
+
+
 def test_insufficient_hold():
     assert evaluate_capture_trace("NOD_UP", trace([0] * 3 + [15] * 2 + [0]))[1] == "CHALLENGE_NOT_HELD"
 

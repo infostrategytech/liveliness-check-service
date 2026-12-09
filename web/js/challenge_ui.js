@@ -2,6 +2,7 @@ import { appState, dom, say, setStatus } from "./state.js";
 import { setLiveCapture } from "./face_match.js";
 import { neutralHash, postChallengeStep, postChallengeVerification, postPassiveGate, newKycSessionId } from "./liveness_api.js";
 import { applyPadResult, clearPadBar } from "./passive.js";
+import { resetPoseSmoothing } from "./tracker.js";
 
 const RELAXED_OTHER = new Set(["OPEN_MOUTH", "TURN_LEFT", "TURN_RIGHT", "NOD_UP"]);
 
@@ -62,10 +63,13 @@ export function setChallengePaused(reason) {
   const changed = liveness.pausedReason !== reason;
   liveness.pausedReason = reason;
   if (reason) {
+    resetPoseSmoothing();
     liveness.stepHoldStreak = 0;
+    liveness.stepHoldStartMs = null;
+    liveness.stepTargetFrames = 0;
     liveness.stepFrames = []; liveness.stepStartedAt = performance.now(); liveness.awaitReturn = false;
-    liveness.stepTrace = []; liveness.stepBase = null;
-    liveness.stepSawNeutral = false;
+    liveness.stepTrace = []; liveness.stepBase = null; liveness.stepBaseQ = null;
+    liveness.stepSawNeutral = false; liveness.stepMoved = false;
     if (liveness.stepPulsePhase === 1) liveness.stepPulsePhase = 0;
     dom.challengeProgress.style.width = "0%";
     say(`Challenge paused: ${reason}`, false);
@@ -100,6 +104,7 @@ export async function beginLivenessSession(ensureCameraFn, hasTrackerFn) {
   if (!appState.running) { await ensureCameraFn(); if (!appState.running) return; }
   if (!hasTrackerFn()) { setStatus("FaceLandmarker is still loading."); return; }
   resetLiveness();
+  resetPoseSmoothing();
   clearPadBar();
   dom.verdictSelfie.hidden = true;
   dom.verdictSelfie.removeAttribute("src");
@@ -112,7 +117,8 @@ export async function beginLivenessSession(ensureCameraFn, hasTrackerFn) {
     sessionId: null, nonce: null, expiresAtMs: 0, challenges: [], phase: "NEUTRAL", pausedReason: null,
     neutralStreak: 0, neutralCanvas: null, neutralBox: null, pitchOffset: 0,
     stepIdx: 0, stepStartedAt: 0, stepTrace: [], stepPulsePhase: 0, stepHoldStreak: 0,
-    stepSawNeutral: false, stepBase: null,
+    stepHoldStartMs: null, stepTargetFrames: 0,
+    stepSawNeutral: false, stepMoved: false, stepBase: null, stepBaseQ: null,
     completedSteps: [], stepFrames: [], frameGroups: [], neutralBlob: null, neutralSha: null, awaitReturn: false, submitting: false,
     stepState: [], stepUploads: [],
   };
@@ -151,7 +157,13 @@ export async function runInternalPassiveGate() {
     if (result.status === "STEP_UP_REQUIRED" && result.step_up_session) {
       URL.revokeObjectURL(previewUrl);
       const s = result.step_up_session;
-      Object.assign(liveness, { sessionId: s.session_id, nonce: s.nonce, challenges: s.challenges, expiresAtMs: Date.now() + (s.expires_in_sec || 60) * 1000, phase: "CHALLENGE", stepIdx: 0, stepStartedAt: performance.now(), stepTrace: [], stepBase: null });
+      Object.assign(liveness, {
+        sessionId: s.session_id, nonce: s.nonce, challenges: s.challenges,
+        expiresAtMs: Date.now() + (s.expires_in_sec || 60) * 1000, phase: "CHALLENGE",
+        stepIdx: 0, stepStartedAt: performance.now(), stepTrace: [], stepFrames: [],
+        stepBase: null, stepBaseQ: null, stepSawNeutral: false, stepMoved: false,
+        stepHoldStartMs: null, stepTargetFrames: 0, stepHoldStreak: 0, stepPulsePhase: 0, awaitReturn: false,
+      });
       renderChallengePills();
       setStatus(result.reason_code !== "PAD_INCONCLUSIVE" ? `Passive PAD passed (${(result.passive_pad?.live_score * 100).toFixed(1)}%). Now 3 active challenges.` : `Passive PAD inconclusive (${(result.passive_pad?.live_score * 100).toFixed(1)}%). Stepping up to 3 challenges.`);
       if (timerId) clearInterval(timerId);
@@ -173,7 +185,8 @@ export async function runInternalPassiveGate() {
 function startStep(idx) {
   Object.assign(liveness, {
     phase: "CHALLENGE", stepIdx: idx, stepStartedAt: performance.now(), stepTrace: [], stepFrames: [],
-    awaitReturn: false, stepPulsePhase: 0, stepHoldStreak: 0, stepSawNeutral: false, stepBase: null,
+    awaitReturn: false, stepPulsePhase: 0, stepHoldStreak: 0, stepHoldStartMs: null, stepTargetFrames: 0,
+    stepSawNeutral: false, stepMoved: false, stepBase: null, stepBaseQ: null,
   });
   renderChallengePills();
 }

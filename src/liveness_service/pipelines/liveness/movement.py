@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Sequence
 
-from liveness_service.pipelines.frame_assessment.head_pose import challenge_pose
+from liveness_service.pipelines.frame_assessment.head_pose import challenge_pose, estimate_pose_with_quaternion
 
 LEFT_EYE = (33, 160, 158, 133, 153, 144)
 RIGHT_EYE = (362, 385, 387, 263, 373, 380)
@@ -18,20 +18,32 @@ class MovementUnavailable(ValueError):
     """The assessment lacks head pose or blendshapes, so no movement sample can be taken."""
 
 
-def measure_movement(assessment: Dict[str, Any]) -> Dict[str, float]:
+def measure_movement(assessment: Dict[str, Any]) -> Dict[str, Any]:
     """One sample for the capture-trace state machine.
 
     Pose follows challenge_pose: a turn to the user's own left reads negative, looking up reads positive.
+    When 3D landmarks are present, pose and unit quaternion pose_q come from camera-agnostic rigid Procrustes.
     ear, mar and yaw_proxy are geometric diagnostics only; acceptance uses the catalogue metrics.
     """
     pose = assessment.get("head_pose")
     landmarks = assessment.get("landmarks") or {}
     shapes = landmarks.get("blendshapes") or {}
-    if not pose or any(k not in shapes for k in REQUIRED_BLENDSHAPES):
+    points = landmarks.get("points") or []
+    if any(k not in shapes for k in REQUIRED_BLENDSHAPES):
+        raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
+
+    pose_q = assessment.get("pose_q")
+    img = assessment.get("image") or {}
+    if len(points) >= 468 and img.get("width") and img.get("height"):
+        try:
+            pose, pose_q = estimate_pose_with_quaternion(points, img["width"], img["height"])
+        except ValueError:
+            pass
+    if not pose:
         raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
 
     p = challenge_pose(pose)
-    sample: Dict[str, float] = {
+    sample: Dict[str, Any] = {
         "yaw": p["yaw"],
         "yaw_camera": float(pose["yaw"]),
         "pitch": p["pitch"],
@@ -41,9 +53,10 @@ def measure_movement(assessment: Dict[str, Any]) -> Dict[str, float]:
         "blink": min(shapes["eyeBlinkLeft"], shapes["eyeBlinkRight"]),
         "jaw_open": shapes["jawOpen"],
     }
-    points = landmarks.get("points") or []
+    if pose_q is not None:
+        sample["pose_q"] = pose_q
     if len(points) >= 468:
-        sample.update(_geometry(points, assessment["image"]["width"], assessment["image"]["height"]))
+        sample.update(_geometry(points, img["width"], img["height"]))
     return sample
 
 

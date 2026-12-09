@@ -22,7 +22,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from liveness_service.core.image import decode_camera_frame
-from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose
+from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose, estimate_pose_with_quaternion
 from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
 from liveness_service.pipelines.liveness.movement import MovementUnavailable, measure_movement
 from liveness_service.pipelines.liveness.state_machine import DEFAULT_VERIFIER, CaptureTraceVerifier
@@ -104,18 +104,25 @@ class LandmarkerMeasurer:
             return FrameReading("SKIP", "NO_FACE")
         if n > 1:
             return FrameReading("FAIL", "MULTIPLE_FACES")
-        if not res.face_blendshapes or not res.facial_transformation_matrixes:
+        if not res.face_blendshapes:
             return FrameReading("SKIP", "LANDMARKS_UNAVAILABLE")
-        try:
-            pose = estimate_pose(res.facial_transformation_matrixes[0])
-        except ValueError:
-            return FrameReading("SKIP", "POSE_UNAVAILABLE")
         h, w = rgb.shape[:2]
+        pose, pose_q = None, None
+        try:
+            pose, pose_q = estimate_pose_with_quaternion(res.face_landmarks[0], w, h)
+        except ValueError:
+            if res.facial_transformation_matrixes:
+                try:
+                    pose = estimate_pose(res.facial_transformation_matrixes[0])
+                except ValueError:
+                    pose = None
+        if pose is None:
+            return FrameReading("SKIP", "POSE_UNAVAILABLE")
         xs = [p.x for p in res.face_landmarks[0]]
         ys = [p.y for p in res.face_landmarks[0]]
         box = {"x": max(0.0, min(xs) * w), "y": max(0.0, min(ys) * h),
                "width": (max(xs) - min(xs)) * w, "height": (max(ys) - min(ys)) * h}
-        assessment = {"head_pose": pose, "face_count": 1, "image": {"width": w, "height": h},
+        assessment = {"head_pose": pose, "pose_q": pose_q, "face_count": 1, "image": {"width": w, "height": h},
                       "landmarks": {"blendshapes": {c.category_name: float(c.score) for c in res.face_blendshapes[0]}}}
         try:
             return FrameReading("OK", sample=measure_movement(assessment), box=box)
@@ -233,7 +240,12 @@ class ServerEvidenceBuilder:
         if not ok:
             raise ChallengeEvidenceError(reason, f"Could not confirm '{spec['short_label']}'", diag)
         pick = min if spec["direction"] == "negative" else max
-        _, frame, box = pick(candidates, key=lambda c: c[0])
+        rel_values = details.get("values")
+        if isinstance(rel_values, list) and len(rel_values) == len(candidates):
+            best_i = pick(range(len(rel_values)), key=lambda i: rel_values[i])
+            _, frame, box = candidates[best_i]
+        else:
+            _, frame, box = pick(candidates, key=lambda c: c[0])
         return frame, box, trace, diag
 
     # ---- helpers ---------------------------------------------------------------------------------
