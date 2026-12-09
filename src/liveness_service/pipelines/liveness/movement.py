@@ -1,0 +1,64 @@
+"""Movement measurements for active challenges, taken from a server-side FrameAssessor result.
+
+The client never supplies these numbers in server-derived mode: every sample comes from pixels the server decoded.
+"""
+from __future__ import annotations
+
+import math
+from typing import Any, Dict, Sequence
+
+LEFT_EYE = (33, 160, 158, 133, 153, 144)
+RIGHT_EYE = (362, 385, 387, 263, 373, 380)
+REQUIRED_BLENDSHAPES = ("mouthSmileLeft", "mouthSmileRight", "eyeBlinkLeft", "eyeBlinkRight", "jawOpen")
+
+
+class MovementUnavailable(ValueError):
+    """The assessment lacks head pose or blendshapes, so no movement sample can be taken."""
+
+
+def measure_movement(assessment: Dict[str, Any]) -> Dict[str, float]:
+    """One sample for the capture-trace state machine.
+
+    yaw is mirrored (selfie view), so a turn to the user's left reads negative, matching the catalogue.
+    ear, mar and yaw_proxy are geometric diagnostics only; acceptance uses the catalogue metrics.
+    """
+    pose = assessment.get("head_pose")
+    landmarks = assessment.get("landmarks") or {}
+    shapes = landmarks.get("blendshapes") or {}
+    if not pose or any(k not in shapes for k in REQUIRED_BLENDSHAPES):
+        raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
+
+    sample: Dict[str, float] = {
+        "yaw": -float(pose["yaw"]),
+        "yaw_camera": float(pose["yaw"]),
+        "pitch": float(pose["pitch"]),
+        "roll": float(pose.get("roll", 0.0)),
+        "face_count": int(assessment.get("face_count") or 0),
+        "smile": (shapes["mouthSmileLeft"] + shapes["mouthSmileRight"]) / 2,
+        "blink": min(shapes["eyeBlinkLeft"], shapes["eyeBlinkRight"]),
+        "jaw_open": shapes["jawOpen"],
+    }
+    points = landmarks.get("points") or []
+    if len(points) >= 468:
+        sample.update(_geometry(points, assessment["image"]["width"], assessment["image"]["height"]))
+    return sample
+
+
+def _geometry(points: Sequence[Dict[str, float]], w: float, h: float) -> Dict[str, float]:
+    def dist(i: int, j: int) -> float:
+        return math.hypot((points[i]["x"] - points[j]["x"]) * w, (points[i]["y"] - points[j]["y"]) * h)
+
+    def ear(ids) -> float:
+        a, b, c, d, e, f = ids
+        return (dist(b, f) + dist(c, e)) / (2 * max(dist(a, d), 1e-6))
+
+    out = {"ear": (ear(LEFT_EYE) + ear(RIGHT_EYE)) / 2,
+           "mar": dist(13, 14) / max(dist(78, 308), 1e-6)}
+    ax, ay = points[33]["x"] * w, points[33]["y"] * h
+    bx, by = points[263]["x"] * w, points[263]["y"] * h
+    nx, ny = points[1]["x"] * w, points[1]["y"] * h
+    dx, dy = bx - ax, by - ay
+    denom = dx * dx + dy * dy
+    if denom > 1e-6:
+        out["yaw_proxy"] = 1 - 2 * ((nx - ax) * dx + (ny - ay) * dy) / denom
+    return out

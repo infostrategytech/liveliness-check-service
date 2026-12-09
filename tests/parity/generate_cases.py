@@ -1,0 +1,88 @@
+"""Builds tests/parity/rule_cases.json: inputs and the Python answers for every rule the browser re-implements.
+
+Run `python -m tests.parity.generate_cases` after changing a rule or a default threshold, then make web/js/rules.js
+agree (tests/js/rules.test.mjs checks it against this file).
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from liveness_service.core.types import QualityConfig
+from liveness_service.pipelines.frame_assessment.positioning import DEFAULT_POSITIONING, assess_position
+from liveness_service.pipelines.quality.metrics import laplacian_variance, quality_flags
+
+OUT = Path(__file__).with_name("rule_cases.json")
+FRAMES = [(640, 480), (480, 640), (1280, 720), (720, 1280), (1920, 1080), (1080, 1920), (320, 240), (2048, 1536)]
+
+
+def pattern(name: str, size: int) -> np.ndarray:
+    y, x = np.mgrid[0:size, 0:size].astype(np.float64)
+    if name == "ramp":
+        return (3 * x + 5 * y) % 256
+    if name == "checker":
+        return np.where(((x // 4) + (y // 4)) % 2 == 1, 255.0, 0.0)
+    if name == "wave":
+        return 128 + 100 * np.sin(x / 5) * np.cos(y / 7)
+    if name == "flat":
+        return np.full((size, size), 140.0)
+    raise ValueError(name)
+
+
+def positioning_cases():
+    cases = []
+    for width, height in FRAMES:
+        short = min(width, height)
+        for ratio in (0.1, 0.2, 0.24, 0.26, 0.4, 0.6, 0.74, 0.76, 0.9):
+            for cx, cy in ((0.5, 0.5), (0.6, 0.5), (0.5, 0.66), (0.67, 0.5), (0.1, 0.5), (0.5, 0.95)):
+                w = ratio * short
+                h = w * 1.15
+                box = {"x": cx * width - w / 2, "y": cy * height - h / 2, "width": w, "height": h}
+                code = assess_position(SimpleNamespace(**box), width, height)
+                cases.append({"box": box, "frame": [width, height], "expected": code})
+    cases.append({"box": {"x": 10, "y": 10, "width": 0, "height": 50}, "frame": [640, 480],
+                  "expected": assess_position(SimpleNamespace(x=10, y=10, width=0, height=50), 640, 480)})
+    return cases
+
+
+def quality_cases():
+    rng = np.random.default_rng(7)
+    cfg = QualityConfig()
+    cases = []
+    edges = [(cfg.min_face_px, cfg.min_sharpness, cfg.min_face_brightness, 0),
+             (cfg.min_face_px - 1, cfg.min_sharpness - 0.01, cfg.max_face_brightness + 0.01, 0),
+             (200, 100, 100, 100 + cfg.max_backlight_diff + 0.5), (200, 100, 104.9, 180)]
+    for _ in range(200):
+        edges.append((float(rng.uniform(20, 400)), float(rng.uniform(0, 300)), float(rng.uniform(0, 255)),
+                      float(rng.uniform(0, 255))))
+    for face_min_side, sharpness, face_b, bg_b in edges:
+        cases.append({"metrics": {"faceMinSide": face_min_side, "sharpness": sharpness, "faceBrightness": face_b,
+                                  "bgBrightness": bg_b},
+                      "expected": quality_flags(face_min_side, sharpness, face_b, bg_b, cfg)})
+    return cases
+
+
+def build() -> dict:
+    return {
+        "positioning_defaults": asdict(DEFAULT_POSITIONING),
+        "quality_defaults": {k: v for k, v in asdict(QualityConfig()).items()},
+        "positioning": positioning_cases(),
+        "quality": quality_cases(),
+        "laplacian": [{"pattern": p, "size": s, "expected": laplacian_variance(pattern(p, s))}
+                      for p in ("ramp", "checker", "wave", "flat") for s in (16, 112)],
+        "luma": [{"rgb": rgb, "expected": 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]}
+                 for rgb in ([0, 0, 0], [255, 255, 255], [200, 30, 90], [12, 250, 7])],
+    }
+
+
+def dumps(data: dict) -> str:
+    return json.dumps(data, indent=1, sort_keys=True, allow_nan=False) + "\n"
+
+
+if __name__ == "__main__":
+    OUT.write_text(dumps(build()), encoding="utf-8")
+    print(f"wrote {OUT}")

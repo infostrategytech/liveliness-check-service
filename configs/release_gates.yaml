@@ -1,0 +1,14 @@
+# Release thresholds for face matching and PAD.
+
+face_match:
+  target_fmr: 0.001              # operating point the threshold is calibrated to
+  max_fnmr_at_target_fmr: 0.05   # genuine users wrongly sent to review at that FMR
+  max_failure_to_acquire: 0.03   # pairs where either image failed the quality gate
+  max_slice_fnmr_gap: 0.05       # worst minus best FNMR across skin tone, age, gender, device
+  min_slice_size: 30
+  min_impostor_pairs: 3000       # needed to claim FMR = 0.001 (rule of three)
+  slice_keys: [skin_tone, age_band, gender, device_tier, id_type]
+
+pad:
+  target_apcer: 0.05             # worst attack species
+  max_bpcer_at_target_apcer: 0.10

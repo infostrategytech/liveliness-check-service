@@ -1,0 +1,6 @@
+file,label,group
+session_001/neutral.jpg,good,type_v_vi
+session_002/neutral.jpg,dark,type_iii_iv
+session_003/neutral.jpg,overexposed,type_i_ii
+session_004/neutral.jpg,blurry,android_low_end
+session_005/neutral.jpg,backlit,type_v_vi
