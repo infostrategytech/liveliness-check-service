@@ -6071,12 +6071,12 @@
    "size": 112
   },
   {
-   "expected": 4.726723858543003,
+   "expected": 4.726723858543004,
    "pattern": "wave",
    "size": 16
   },
   {
-   "expected": 9.072240351709933,
+   "expected": 9.072240351709935,
    "pattern": "wave",
    "size": 112
   },
@@ -13570,9 +13570,9 @@
    "expected": [],
    "metrics": {
     "bgBrightness": 0,
-    "faceBrightness": 50.0,
-    "faceMinSide": 80,
-    "sharpness": 45.0
+    "faceBrightness": 30.0,
+    "faceMinSide": 64,
+    "sharpness": 20.0
    }
   },
   {
@@ -13583,9 +13583,9 @@
    ],
    "metrics": {
     "bgBrightness": 0,
-    "faceBrightness": 235.01,
-    "faceMinSide": 79,
-    "sharpness": 44.99
+    "faceBrightness": 242.01,
+    "faceMinSide": 63,
+    "sharpness": 19.99
    }
   },
   {
@@ -13593,16 +13593,14 @@
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
-    "bgBrightness": 170.5,
+    "bgBrightness": 185.5,
     "faceBrightness": 100,
     "faceMinSide": 200,
     "sharpness": 100
    }
   },
   {
-   "expected": [
-    "EXCESSIVE_BACKLIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 180,
     "faceBrightness": 104.9,
@@ -13615,7 +13613,7 @@
    "metrics": {
     "bgBrightness": 57.427833447600925,
     "faceBrightness": 197.79985101252436,
-    "faceMinSide": 257.5362773097735,
+    "faceMinSide": 257.5362773097734,
     "sharpness": 269.16414029087264
    }
   },
@@ -13627,7 +13625,7 @@
    "metrics": {
     "bgBrightness": 209.4132466876054,
     "faceBrightness": 1.3426526642215548,
-    "faceMinSide": 134.06318826626568,
+    "faceMinSide": 134.06318826626566,
     "sharpness": 262.0660336188786
    }
   },
@@ -13674,7 +13672,7 @@
    "metrics": {
     "bgBrightness": 233.87778216417732,
     "faceBrightness": 118.88253645794872,
-    "faceMinSide": 33.55850593396653,
+    "faceMinSide": 33.558505933966536,
     "sharpness": 154.46664608141108
    }
   },
@@ -13790,7 +13788,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -13891,21 +13888,18 @@
   },
   {
    "expected": [
-    "FACE_TOO_SMALL",
     "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
     "bgBrightness": 192.00926341742726,
     "faceBrightness": 1.3206107829351965,
-    "faceMinSide": 77.40366566918988,
+    "faceMinSide": 77.40366566918989,
     "sharpness": 280.02581769222854
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 207.89035088873663,
     "faceBrightness": 106.82043098286222,
@@ -13934,9 +13928,7 @@
    }
   },
   {
-   "expected": [
-    "OVEREXPOSED"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 146.19984299083583,
     "faceBrightness": 241.77163565975775,
@@ -14085,7 +14077,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14098,7 +14089,6 @@
   {
    "expected": [
     "FACE_TOO_SMALL",
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14110,8 +14100,7 @@
   },
   {
    "expected": [
-    "FACE_TOO_SMALL",
-    "OVEREXPOSED"
+    "FACE_TOO_SMALL"
    ],
    "metrics": {
     "bgBrightness": 137.2910768686974,
@@ -14164,7 +14153,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14184,9 +14172,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 161.14845479327724,
     "faceBrightness": 168.60382255881206,
@@ -14206,9 +14192,7 @@
    }
   },
   {
-   "expected": [
-    "LOW_LIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 6.809099272002581,
     "faceBrightness": 41.18564337148481,
@@ -14221,7 +14205,7 @@
    "metrics": {
     "bgBrightness": 240.92515510074443,
     "faceBrightness": 143.74597968810266,
-    "faceMinSide": 267.30682850044684,
+    "faceMinSide": 267.3068285004469,
     "sharpness": 64.402881823129
    }
   },
@@ -14237,7 +14221,6 @@
   {
    "expected": [
     "FACE_TOO_SMALL",
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14278,21 +14261,17 @@
   },
   {
    "expected": [
-    "FACE_TOO_SMALL",
-    "LOW_LIGHT"
+    "FACE_TOO_SMALL"
    ],
    "metrics": {
     "bgBrightness": 33.96769379916796,
     "faceBrightness": 33.42514201428678,
-    "faceMinSide": 49.46769749338107,
+    "faceMinSide": 49.467697493381074,
     "sharpness": 228.95428542044436
    }
   },
   {
-   "expected": [
-    "FACE_TOO_SMALL",
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 68.65729641671457,
     "faceBrightness": 231.13005317706555,
@@ -14353,9 +14332,7 @@
    }
   },
   {
-   "expected": [
-    "LOW_LIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 46.98890428095663,
     "faceBrightness": 32.06408697121314,
@@ -14423,7 +14400,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14434,9 +14410,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 210.45746707651026,
     "faceBrightness": 181.73229739567356,
@@ -14446,7 +14420,6 @@
   },
   {
    "expected": [
-    "IMAGE_BLURRY",
     "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
@@ -14458,9 +14431,7 @@
    }
   },
   {
-   "expected": [
-    "FACE_TOO_SMALL"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 113.79962425385683,
     "faceBrightness": 146.61299812639984,
@@ -14478,9 +14449,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 8.30237329452421,
     "faceBrightness": 120.71765987807717,
@@ -14493,7 +14462,7 @@
    "metrics": {
     "bgBrightness": 116.02945820386196,
     "faceBrightness": 183.53585198033676,
-    "faceMinSide": 139.24806843089914,
+    "faceMinSide": 139.2480684308991,
     "sharpness": 93.66920225250871
    }
   },
@@ -14519,8 +14488,7 @@
   },
   {
    "expected": [
-    "FACE_TOO_SMALL",
-    "LOW_LIGHT"
+    "FACE_TOO_SMALL"
    ],
    "metrics": {
     "bgBrightness": 44.957614698872426,
@@ -14531,7 +14499,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14562,9 +14529,7 @@
    }
   },
   {
-   "expected": [
-    "LOW_LIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 28.863868399420888,
     "faceBrightness": 34.75872482859777,
@@ -14641,7 +14606,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14708,7 +14672,7 @@
    "metrics": {
     "bgBrightness": 104.31306835175161,
     "faceBrightness": 119.51079912709936,
-    "faceMinSide": 25.864341241191262,
+    "faceMinSide": 25.86434124119126,
     "sharpness": 287.5050086985873
    }
   },
@@ -14722,9 +14686,7 @@
    }
   },
   {
-   "expected": [
-    "OVEREXPOSED"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 10.099422412601124,
     "faceBrightness": 237.68904238574913,
@@ -14743,7 +14705,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -14971,9 +14932,7 @@
    }
   },
   {
-   "expected": [
-    "FACE_TOO_SMALL"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 124.45992464231747,
     "faceBrightness": 195.90506411446856,
@@ -15000,9 +14959,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 163.15493024982393,
     "faceBrightness": 112.53970973607862,
@@ -15011,11 +14968,7 @@
    }
   },
   {
-   "expected": [
-    "FACE_TOO_SMALL",
-    "IMAGE_BLURRY",
-    "LOW_LIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 72.24950836635428,
     "faceBrightness": 44.2989601908843,
@@ -15025,8 +14978,7 @@
   },
   {
    "expected": [
-    "IMAGE_BLURRY",
-    "LOW_LIGHT"
+    "IMAGE_BLURRY"
    ],
    "metrics": {
     "bgBrightness": 42.087199041186146,
@@ -15048,7 +15000,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -15081,7 +15032,7 @@
    "metrics": {
     "bgBrightness": 54.52705349332896,
     "faceBrightness": 196.91250670148412,
-    "faceMinSide": 272.05724082657673,
+    "faceMinSide": 272.0572408265767,
     "sharpness": 180.10430470920275
    }
   },
@@ -15146,9 +15097,7 @@
    }
   },
   {
-   "expected": [
-    "FACE_TOO_SMALL"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 114.11650967625276,
     "faceBrightness": 77.49909739804433,
@@ -15178,9 +15127,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 175.01380574944525,
     "faceBrightness": 203.87035756253698,
@@ -15189,9 +15136,7 @@
    }
   },
   {
-   "expected": [
-    "OVEREXPOSED"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 68.4771836485281,
     "faceBrightness": 239.5010570154041,
@@ -15200,9 +15145,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 29.985452860499052,
     "faceBrightness": 207.83414664799724,
@@ -15289,9 +15232,7 @@
    }
   },
   {
-   "expected": [
-    "LOW_LIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 16.081757223034593,
     "faceBrightness": 44.10712373377654,
@@ -15318,9 +15259,7 @@
    }
   },
   {
-   "expected": [
-    "FACE_TOO_SMALL"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 205.17552712803985,
     "faceBrightness": 120.90876964736273,
@@ -15439,8 +15378,7 @@
   },
   {
    "expected": [
-    "FACE_TOO_SMALL",
-    "OVEREXPOSED"
+    "FACE_TOO_SMALL"
    ],
    "metrics": {
     "bgBrightness": 25.8296748226647,
@@ -15460,9 +15398,7 @@
   },
   {
    "expected": [
-    "FACE_TOO_SMALL",
-    "LOW_LIGHT",
-    "EXCESSIVE_BACKLIGHT"
+    "FACE_TOO_SMALL"
    ],
    "metrics": {
     "bgBrightness": 119.7308402567802,
@@ -15472,11 +15408,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY",
-    "LOW_LIGHT",
-    "EXCESSIVE_BACKLIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 124.19246677774973,
     "faceBrightness": 43.67617381284691,
@@ -15521,9 +15453,7 @@
    }
   },
   {
-   "expected": [
-    "LOW_LIGHT"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 72.5562701956106,
     "faceBrightness": 35.47522086818282,
@@ -15534,7 +15464,6 @@
   {
    "expected": [
     "FACE_TOO_SMALL",
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -15581,9 +15510,7 @@
    }
   },
   {
-   "expected": [
-    "OVEREXPOSED"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 37.20488735331548,
     "faceBrightness": 238.57567747301314,
@@ -15593,7 +15520,6 @@
   },
   {
    "expected": [
-    "LOW_LIGHT",
     "EXCESSIVE_BACKLIGHT"
    ],
    "metrics": {
@@ -15604,9 +15530,7 @@
    }
   },
   {
-   "expected": [
-    "IMAGE_BLURRY"
-   ],
+   "expected": [],
    "metrics": {
     "bgBrightness": 26.289010940819832,
     "faceBrightness": 230.96763174879985,
@@ -15616,8 +15540,7 @@
   },
   {
    "expected": [
-    "FACE_TOO_SMALL",
-    "OVEREXPOSED"
+    "FACE_TOO_SMALL"
    ],
    "metrics": {
     "bgBrightness": 8.421242777171654,
@@ -15650,10 +15573,10 @@
  ],
  "quality_defaults": {
   "backlight_face_ceiling": 105.0,
-  "max_backlight_diff": 70.0,
-  "max_face_brightness": 235.0,
-  "min_face_brightness": 50.0,
-  "min_face_px": 80,
-  "min_sharpness": 45.0
+  "max_backlight_diff": 85.0,
+  "max_face_brightness": 242.0,
+  "min_face_brightness": 30.0,
+  "min_face_px": 64,
+  "min_sharpness": 20.0
  }
 }

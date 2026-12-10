@@ -63,8 +63,7 @@ export async function pollLivePad(source, box, now = performance.now()) {
   padState.busy = true;
   padState.lastPollAt = now;
   try {
-    // Send only the region PAD looks at (its widest crop is 4x the face) and at most 640 px: same result,
-    // a fraction of the encode and upload time of a full frame.
+    // Crop around the face and cap the upload dimensions to reduce request size.
     const W = source.videoWidth || source.naturalWidth, H = source.videoHeight || source.naturalHeight;
     const side = Math.max(box.width, box.height) * 4.2, cx = box.originX + box.width / 2, cy = box.originY + box.height / 2;
     const x0 = Math.max(0, cx - side / 2), y0 = Math.max(0, cy - side / 2);

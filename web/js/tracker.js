@@ -17,8 +17,7 @@ export let imageDetector = null;
 export let activeDelegate = "GPU";
 let fileset = null;
 
-// GPU (WebGL) inference is fast on desktops but on many phones, iOS Safari in particular, it initialises fine and
-// then returns no faces at all. Phones start on CPU; ?delegate=gpu|cpu overrides for testing.
+// Prefer CPU on mobile; some mobile WebGL drivers initialize but fail to detect faces.
 function preferredDelegates() {
   const forced = new URLSearchParams(location.search).get("delegate")?.toUpperCase();
   if (forced === "GPU" || forced === "CPU") return [forced, forced === "GPU" ? "CPU" : "GPU"];
@@ -26,6 +25,9 @@ function preferredDelegates() {
 }
 
 async function createLandmarkerWithFallback(fileset, cfg, order = preferredDelegates()) {
+  const detConf = Math.min(cfg.confidence ?? 0.5, 0.35);
+  const presConf = Math.min(cfg.presence_confidence ?? 0.5, 0.35);
+  const trkConf = Math.min(cfg.tracking_confidence ?? 0.5, 0.35);
   for (const delegate of order) {
     try {
       const instance = await FaceLandmarker.createFromOptions(fileset, {
@@ -34,9 +36,9 @@ async function createLandmarkerWithFallback(fileset, cfg, order = preferredDeleg
         numFaces: 2,
         outputFaceBlendshapes: true,
         outputFacialTransformationMatrixes: true,  // head pose, computed exactly as the server does
-        minFaceDetectionConfidence: cfg.confidence ?? 0.5,
-        minFacePresenceConfidence: cfg.presence_confidence ?? 0.5,
-        minTrackingConfidence: cfg.tracking_confidence ?? 0.5,
+        minFaceDetectionConfidence: detConf,
+        minFacePresenceConfidence: presConf,
+        minTrackingConfidence: trkConf,
       });
       activeDelegate = delegate;
       return instance;
@@ -45,44 +47,72 @@ async function createLandmarkerWithFallback(fileset, cfg, order = preferredDeleg
   throw new Error("Could not initialize FaceLandmarker on GPU or CPU");
 }
 
+let loadingDetectors = null;
 export async function loadDetectors() {
-  try {
-    fileset = await FilesetResolver.forVisionTasks(WASM_ROOT);
-    videoLandmarker = await createLandmarkerWithFallback(fileset, appState.config);
-    imageDetector = await FaceDetector.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: "/models/face_detector.tflite", delegate: activeDelegate },
-      runningMode: "IMAGE",
-      minDetectionConfidence: appState.config.confidence ?? 0.5,
-    });
-    dom.stats.innerHTML = dom.stats.innerHTML.replace("loading...", `MediaPipe Landmarker (${activeDelegate})`);
-  } catch (e) {
-    videoLandmarker = null;
-    imageDetector = null;
-    dom.stats.innerHTML = dom.stats.innerHTML.replace("loading...", "unavailable");
-    setStatus("Tracker error: " + e.message);
-  }
+  if (videoLandmarker) return true;
+  if (loadingDetectors) return loadingDetectors;
+  loadingDetectors = (async () => {
+    try {
+      if (!fileset) fileset = await FilesetResolver.forVisionTasks(WASM_ROOT);
+      videoLandmarker = await createLandmarkerWithFallback(fileset, appState.config);
+      imageDetector = await FaceDetector.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: "/models/face_detector.tflite", delegate: activeDelegate },
+        runningMode: "IMAGE",
+        minDetectionConfidence: Math.min(appState.config.confidence ?? 0.5, 0.35),
+      });
+      dom.stats.innerHTML = dom.stats.innerHTML.replace(/loading\.\.\.|unavailable/, `MediaPipe Landmarker (${activeDelegate})`);
+      return true;
+    } catch (e) {
+      videoLandmarker = null;
+      imageDetector = null;
+      dom.stats.innerHTML = dom.stats.innerHTML.replace("loading...", "unavailable");
+      setStatus("Tracker error: " + e.message);
+      return false;
+    } finally {
+      loadingDetectors = null;
+    }
+  })();
+  return loadingDetectors;
 }
 
-// Watchdog: frames flowing on GPU but no face for ~3 s straight usually means a broken WebGL path, not an empty
-// scene. Switch to CPU once and keep going.
-let emptyFrames = 0, switching = false, lastTs = 0, gpuEverFound = false;
-export async function noteDetection(nFaces) {
-  if (nFaces > 0) { emptyFrames = 0; if (activeDelegate === "GPU") gpuEverFound = true; return; }
-  // Once GPU has found a face it works; an empty frame after that just means nobody is in view.
-  if (activeDelegate !== "GPU" || gpuEverFound || switching) return;
-  if (++emptyFrames < 90 || !fileset) return;
+// Switch to CPU after repeated GPU errors or 25 frames without a detection.
+let emptyFrames = 0, detectErrors = 0, switching = false, lastTs = 0, gpuEverFound = false;
+
+export function resetWatchdog() {
+  emptyFrames = 0;
+  detectErrors = 0;
+  gpuEverFound = false;
+}
+
+async function switchToCpu(reason) {
+  if (activeDelegate !== "GPU" || switching || !fileset) return;
   switching = true;
   try {
     const cpu = await createLandmarkerWithFallback(fileset, appState.config, ["CPU"]);
     videoLandmarker?.close();
     videoLandmarker = cpu;
-    setStatus("No face found on GPU inference; switched the face tracker to CPU.");
-    dom.stats.innerHTML = dom.stats.innerHTML.replace(/MediaPipe \(GPU\)/, "MediaPipe (CPU)");
+    setStatus(reason);
+    dom.stats.innerHTML = dom.stats.innerHTML.replace(/MediaPipe(?: Landmarker)? \(GPU\)/, "MediaPipe (CPU)");
   } catch { /* stay on GPU */ }
-  finally { emptyFrames = 0; switching = false; }
+  finally { emptyFrames = 0; detectErrors = 0; switching = false; }
 }
 
-/** detectForVideo needs strictly increasing timestamps; some mobile browsers repeat performance.now() values. */
+export async function noteDetection(nFaces, hadError = false) {
+  if (hadError) {
+    if (activeDelegate === "GPU" && ++detectErrors >= 3) {
+      await switchToCpu("Switched face tracker to CPU for this camera.");
+    }
+    return;
+  }
+  detectErrors = 0;
+  if (nFaces > 0) { emptyFrames = 0; if (activeDelegate === "GPU") gpuEverFound = true; return; }
+  if (activeDelegate !== "GPU" || gpuEverFound || switching) return;
+  if (++emptyFrames >= 25) {
+    await switchToCpu("No face found on GPU; switched face tracker to CPU.");
+  }
+}
+
+/** MediaPipe requires increasing timestamps; some browsers repeat performance.now() values. */
 export function nextTimestamp(now) { lastTs = Math.max(now, lastTs + 1); return lastTs; }
 
 export function closeDetectors() {
@@ -92,8 +122,7 @@ export function closeDetectors() {
   imageDetector = null;
 }
 
-// FPS-agnostic One-Euro filter on SO(3) unit quaternions: eliminates landmark jitter when holding still while
-// keeping near-zero lag during fast head turns, with identical dynamics at 10 FPS (mobile) and 60 FPS (desktop).
+// Smooth pose jitter without adding much lag during fast turns.
 const OE_MIN_CUTOFF = 1.4;
 const OE_BETA = 0.06;
 const OE_D_CUTOFF = 1.0;
@@ -148,8 +177,7 @@ export function extractFaceMetrics(landmarks, blendshapes, width, height, matrix
     height: Math.max(1, (maxY - minY) * height),
   };
 
-  // Camera-agnostic 3D rigid upper-face Procrustes pose (identical to server head_pose.py), with matrix and
-  // landmark-ratio fallbacks only if 3D landmarks are unavailable.
+  // Use 3D landmarks when available, then fall back to the transformation matrix or landmark ratios.
   let yaw = 0, rawPitch = 0, roll = 0, q = null, rawQ = null;
   const lmPose = challengePoseFromLandmarks(landmarks, width, height);
   if (lmPose && lmPose.q) {
@@ -186,16 +214,16 @@ export function extractFaceMetrics(landmarks, blendshapes, width, height, matrix
     q,
     rawQ,
     smile: 0.5 * ((cats.mouthSmileLeft || 0) + (cats.mouthSmileRight || 0)),
-    blink: 0.5 * ((cats.eyeBlinkLeft || 0) + (cats.eyeBlinkRight || 0)),
+    blink: Math.min(cats.eyeBlinkLeft || 0, cats.eyeBlinkRight || 0),
     jaw_open: cats.jawOpen || 0,
   };
 }
 
-/** Server positioning rule (rules.js, thresholds from /config.json) applied to the landmark box, plus a nudge to
- *  fill the oval: the server accepts faces from 25% of the short side, but bigger faces give better captures. */
+/** Server positioning rule (rules.js, thresholds from /config.json) applied to the landmark box, plus a gentle
+ *  oval-fill nudge compatible with wide-angle laptops, tablets, and phones. */
 export function positioningIssue(box, frameW, frameH) {
   const { rx } = ovalGeometry(frameW, frameH);
-  if (frameW && frameH && box.width < rx * 2 * 0.62) return "Move closer to fill the oval.";
+  if (frameW && frameH && box.width < rx * 2 * 0.46) return "Move closer to fill the oval.";
   return positioningGuidance({ x: box.originX, y: box.originY, width: box.width, height: box.height }, frameW, frameH,
                              { ...POSITIONING_DEFAULTS, ...(appState.config.positioning || {}) });
 }

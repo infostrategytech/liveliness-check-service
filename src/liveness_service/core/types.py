@@ -17,11 +17,11 @@ class FaceBox:
 @dataclass
 class QualityConfig:
 
-    min_face_px: int = 80
-    min_sharpness: float = 45.0
-    min_face_brightness: float = 50.0
-    max_face_brightness: float = 235.0
-    max_backlight_diff: float = 70.0
+    min_face_px: int = 64
+    min_sharpness: float = 20.0
+    min_face_brightness: float = 30.0
+    max_face_brightness: float = 242.0
+    max_backlight_diff: float = 85.0
     backlight_face_ceiling: float = 105.0
 
 

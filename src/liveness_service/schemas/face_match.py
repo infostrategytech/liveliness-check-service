@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 
 class IdDocument(BaseModel):
@@ -17,11 +17,25 @@ class FaceMatchRequest(BaseModel):
     request_id: str = Field(min_length=1, max_length=128)
     kyc_session_id: str = Field(min_length=1, max_length=128)
     liveness_session_id: str = Field(min_length=1, max_length=128)
-    capture_ref: str = Field(min_length=1, max_length=512)
-    capture_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    capture_ref: Optional[str] = Field(default=None, min_length=1, max_length=512)
+    capture_sha256: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     id_document: IdDocument
     threshold: float = Field(ge=-1.0, le=1.0)
     threshold_version: str = Field(min_length=1, max_length=64)
+    # Shadow mode only: the selfie itself instead of a capture_ref, e.g. the image the current provider checked.
+    shadow: bool = False
+    selfie_base64: Optional[str] = Field(default=None, description="Allowed only with shadow=true")
+
+    @model_validator(mode="after")
+    def _selfie_source(self) -> "FaceMatchRequest":
+        if self.selfie_base64 is not None:
+            if not self.shadow:
+                raise ValueError("selfie_base64 is only accepted with shadow=true")
+            if self.capture_ref is not None:
+                raise ValueError("send either capture_ref or selfie_base64, not both")
+        elif not (self.capture_ref and self.capture_sha256):
+            raise ValueError("capture_ref and capture_sha256 are required")
+        return self
 
 
 class ImageQualityOut(BaseModel):
@@ -44,4 +58,5 @@ class FaceMatchResponse(BaseModel):
     threshold_version: str
     quality: FaceMatchQuality
     model_version: str
+    shadow: bool = False
     signature: str

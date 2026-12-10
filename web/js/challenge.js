@@ -29,22 +29,23 @@ export {
 };
 
 function computeBaseline(w3, ch, isPose) {
-  if (w3.length < 3 || (w3[2].t_ms - w3[0].t_ms) < 160) return null;
+  if (w3.length < 3 || (w3[2].t_ms - w3[0].t_ms) < 180) return null;
+  if (w3[1].t_ms - w3[0].t_ms > 440 || w3[2].t_ms - w3[1].t_ms > 440) return null;
   if (isPose) {
     const baseQ = w3.every(f => f.q) ? averageQuaternions(w3.map(f => f.q)) : null;
     const baseYaw = median3(w3.map(f => f.yaw));
     const basePitch = median3(w3.map(f => f.pitch));
     const baseAngle = ch.metric === "yaw" ? baseYaw : basePitch;
-    const baseLimit = ch.metric === "pitch" ? 38 : 28;
+    const baseLimit = ch.metric === "pitch" ? 36 : 26;
     if (Math.abs(baseAngle) > baseLimit) return null;
     const rels = baseQ
       ? w3.map(f => relativeChallengePose(baseQ, f.q)[ch.metric])
       : w3.map(f => (ch.metric === "yaw" ? f.yaw : f.pitch) - baseAngle);
     const spread = Math.max(...rels) - Math.min(...rels);
-    if (spread > 4.8) return null;
+    if (spread > 3.8) return null;
     return { baseQ, base: { yaw: baseYaw, pitch: basePitch } };
   }
-  if (Math.max(...w3.map(f => f.rawVal)) > ch.neutral_max) return null;
+  if (Math.max(...w3.map(f => f.rawVal)) > ch.neutral_max * 0.85) return null;
   const baseQ = w3.every(f => f.q) ? averageQuaternions(w3.map(f => f.q)) : null;
   return { baseQ, base: { yaw: median3(w3.map(f => f.yaw)), pitch: median3(w3.map(f => f.pitch)) } };
 }
@@ -57,7 +58,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
     liveness.phase === "DONE"
   ) return;
 
-  // Pose relative to this step's resting 3D orientation (SO(3)), matching the server's CaptureTraceVerifier.
+  // Measure pose relative to the baseline, as the server does.
   let relYaw, pitch;
   if (liveness.stepBaseQ && metrics.q) {
     const rel = relativeChallengePose(liveness.stepBaseQ, metrics.q);
@@ -77,17 +78,18 @@ export function advanceLiveness(metrics, nFaces, quality) {
 
   if (liveness.phase === "NEUTRAL") {
     if (performance.now() < (liveness.cooldownUntil || 0)) return;
-    // Only hard blockers here: one face, framed the way the server will accept it, roughly frontal and still.
-    // Occlusion and image quality are judged by the server, which answers RECAPTURE with the exact reason.
+    // Apply the same capture checks before saving the neutral frame.
     const blocker =
-      (nFaces === 0 ? "Position your face within the frame." : nFaces > 1 ? "Make sure only your face is visible." : null) ||
+      getChallengeBlocker(nFaces, quality) ||
+      (quality?.flags?.includes("IMAGE_BLURRY") ? "Hold still." : null) ||
+      (quality?.flags?.includes("OVEREXPOSED") ? "Move away from direct light." : null) ||
       positioningIssue(
         metrics.box,
         dom.video.videoWidth,
         dom.video.videoHeight
       );
 
-    // Camera-agnostic 3D pose is zero-centered; allow wide resting pitch for low-held phones or high webcams.
+    // Allow a wider resting pitch for low-held phones and high webcams.
     const prev = liveness.lastNeutral;
     const still = !prev || (Math.abs(metrics.yaw - prev.yaw) < 3.5 && Math.abs(metrics.rawPitch - prev.rawPitch) < 3.5);
     liveness.lastNeutral = { yaw: metrics.yaw, rawPitch: metrics.rawPitch };
@@ -163,6 +165,13 @@ export function advanceLiveness(metrics, nFaces, quality) {
     performance.now() - liveness.stepStartedAt
   );
 
+  // Use raw pose values for gating to match the server's single-frame estimate.
+  let rawRelYaw = relYaw, rawRelPitch = pitch;
+  if (liveness.stepBaseQ && metrics.rawQ) {
+    const r = relativeChallengePose(liveness.stepBaseQ, metrics.rawQ);
+    if (r) { rawRelYaw = r.yaw; rawRelPitch = r.pitch; }
+  }
+
   const rawMetric = ({
     yaw: metrics.yaw,
     pitch: metrics.rawPitch,
@@ -172,29 +181,50 @@ export function advanceLiveness(metrics, nFaces, quality) {
   })[ch.metric] ?? 0;
 
   const val = ({
-    yaw: relYaw,
-    pitch,
+    yaw: rawRelYaw,
+    pitch: rawRelPitch,
     smile: metrics.smile,
     blink: metrics.blink,
     jaw_open: metrics.jaw_open
   })[ch.metric] ?? 0;
 
-  const isNeutral = isPose ? Math.abs(val) <= ch.neutral_max : val <= ch.neutral_max;
-  const isTarget = ch.direction === "negative" ? val <= -ch.threshold : val >= ch.threshold;
+  // Add a small margin to account for differences in browser and server landmarks.
+  const uiTarget = ch.threshold * 1.12;
+  const uiNeutralMax = isPose ? ch.neutral_max * 0.78 : ch.neutral_max * 0.85;
+  const isNeutral = isPose ? Math.abs(val) <= uiNeutralMax : val <= uiNeutralMax;
+  const isTarget = ch.direction === "negative" ? val <= -uiTarget : val >= uiTarget;
 
-  // Capture evidence frames at 100 ms intervals (80 ms for fast pulse challenges like blink) so 300 ms holds
-  // always contain 3-4 crisp frames and single blurry frames do not exceed the server's 500 ms gap rule.
-  // Also capture immediately on target entry so fast pulses (e.g. a 120 ms blink) never fall between ticks.
-  const frameGap = ch.kind === "pulse" ? 80 : (liveness.awaitReturn ? 140 : 100);
+  // Sample faster for blinks and leave extra room under the server's frame-gap limit.
+  const frameGap = ch.kind === "pulse" ? 70 : (liveness.awaitReturn ? 95 : 85);
   const maxFrames = 45;
   const lastFrame = liveness.stepFrames[liveness.stepFrames.length - 1];
+  // Reset the step if a camera or CPU stall exceeds the server's frame-gap limit.
+  if (lastFrame && elapsedMs - lastFrame.t_ms > 460) {
+    liveness.stepFrames = [];
+    liveness.stepTrace = [];
+    liveness.stepStartedAt = performance.now();
+    liveness.stepSawNeutral = false;
+    liveness.stepMoved = false;
+    liveness.stepBase = null;
+    liveness.stepBaseQ = null;
+    liveness.stepHoldStartMs = null;
+    liveness.stepTargetFrames = 0;
+    liveness.awaitReturn = false;
+    liveness.returnFrames = 0;
+    liveness.stepPulsePhase = 0;
+    dom.challengeProgress.style.width = "8%";
+    return;
+  }
   const needImmediateTargetFrame =
     liveness.stepSawNeutral && isTarget && liveness.stepTargetFrames === 0 &&
     (!lastFrame || elapsedMs > lastFrame.t_ms);
+  const needImmediateReturnFrame =
+    (liveness.awaitReturn || liveness.stepPulsePhase === 2) && isNeutral &&
+    (!lastFrame || elapsedMs - lastFrame.t_ms >= 50);
   let encodedThisTick = false;
   if (
     liveness.stepFrames.length < maxFrames - 1 &&
-    (needImmediateTargetFrame || !lastFrame || elapsedMs - lastFrame.t_ms >= frameGap)
+    (needImmediateTargetFrame || needImmediateReturnFrame || !lastFrame || elapsedMs - lastFrame.t_ms >= frameGap)
   ) {
     const tMs = lastFrame ? Math.max(elapsedMs, lastFrame.t_ms + 1) : elapsedMs;
     liveness.stepFrames.push({
@@ -222,7 +252,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
     if (liveness.stepTrace.length > 220) liveness.stepTrace.splice(5, 1);
   }
 
-  // Phase 1: Calibrate a calm 3-frame neutral baseline from actual encoded stepFrames (exact twin of server).
+  // Phase 1: Establish a stable three-frame baseline.
   if (!liveness.stepSawNeutral) {
     dom.challengeProgress.style.width = "8%";
     if (liveness.stepFrames.length < 3) {
@@ -233,7 +263,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
     const w3 = liveness.stepFrames.slice(-3);
     const cal = computeBaseline(w3, ch, isPose);
     if (!cal) {
-      // User is still settling from the previous step: slide the window until 3 calm frames arrive.
+      // Wait for three stable frames before starting the movement check.
       liveness.stepFrames = liveness.stepFrames.slice(-2);
       dom.challengeHint.textContent = `Step ${liveness.stepIdx + 1} of ${liveness.challenges.length}: Look straight and hold steady briefly.`;
       say(`Step ${liveness.stepIdx + 1}/${liveness.challenges.length}: Look straight at the camera first.`, true);
@@ -248,7 +278,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
     return;
   }
 
-  // Phase 2: Before movement starts, keep refreshing the 3-frame calm baseline so long pauses never evict it.
+  // Refresh the baseline while the user is still, before movement begins.
   const isCalmIdle = isPose
     ? Math.abs(val) <= Math.min(4.0, ch.neutral_max * 0.6)
     : val <= ch.neutral_max * 0.85;
@@ -266,7 +296,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
       }
     }
   } else if (liveness.stepFrames.length >= maxFrames - 1 && !liveness.awaitReturn && liveness.stepPulsePhase < 2) {
-    // User lingered mid-step past the 45-frame cap without completing: re-baseline cleanly instead of dropping neutral frames.
+    // Re-baseline if the frame limit is reached before the movement is complete.
     liveness.stepFrames = liveness.stepFrames.slice(-2);
     liveness.stepSawNeutral = false;
     liveness.stepMoved = false;
@@ -278,7 +308,7 @@ export function advanceLiveness(metrics, nFaces, quality) {
     return;
   }
 
-  // Time-based hold check matching server CaptureTraceVerifier (300 ms hold / 160 ms open mouth / 0 ms blink).
+  // Keep hold durations aligned with the server verifier.
   const requiredHoldMs = HOLD_MS[ch.code] ?? DEFAULT_HOLD_MS;
   const requiredTargetFrames = MIN_TARGET_FRAMES[ch.code] ?? DEFAULT_TARGET_FRAMES;
 
@@ -307,14 +337,16 @@ export function advanceLiveness(metrics, nFaces, quality) {
       }
     } else {
       pct = 90;
-      if (isNeutral) {
-        done = true;
+      if (isNeutral && encodedThisTick) {
+        liveness.returnFrames = (liveness.returnFrames || 0) + 1;
+        if (liveness.returnFrames >= 2 || liveness.stepFrames.length >= maxFrames - 2) done = true;
       }
     }
   } else if (liveness.awaitReturn) {
     pct = 92;
-    if (isNeutral) {
-      done = true;
+    if (isNeutral && encodedThisTick) {
+      liveness.returnFrames = (liveness.returnFrames || 0) + 1;
+      if (liveness.returnFrames >= 2 || liveness.stepFrames.length >= maxFrames - 2) done = true;
     }
   } else if (isTarget) {
     if (liveness.stepHoldStartMs === null) {

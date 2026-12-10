@@ -58,7 +58,9 @@ objects; every other class receives its collaborators, so tests swap in fakes by
 | `POST /v1/liveness/captures` | Mobile app and web | The central liveness endpoint. `challenge_id: null` runs the passive check and returns the challenge session; a package with `challenge_id`, `challenge_nonce`, `challenge_evidence.groups` (frame timestamps per challenge) and `step_frames` (every frame of every group, in order) answers it. The server measures each movement from those frames itself; the session is bound to the KYC session and the neutral frame it was issued for. A verified capture returns `capture_ref`. To cut the wait after the last move, the client can stream each challenge as soon as it is done (`challenge_evidence.step_index`, one group, no neutral file): the server measures it at once and answers `STEP_ACCEPTED` or `STEP_RETRY`, and the final package sends an empty group for each accepted step. Off unless `ENABLE_LOCAL_CAPTURE_API=true`. |
 | `GET /v1/liveness/challenges` | Mobile app and web | Challenge catalogue (instructions, metrics, thresholds). |
 | `POST /api/demo/liveness/guidance` | Dev tools only | Assesses one frame and runs the challenge state machine on a running trace, for live guidance. Off unless `ENABLE_DEMO_ENDPOINTS=true`; the server-guided page is at `/static/guided.html`. |
-| `POST /v1/face-match` | Backend (`X-Service-Key`) | Live capture vs BVN/NIN photo, signed result with typed reason code. |
+| `POST /v1/face-match` | Backend (`X-Service-Key`) | Live capture vs BVN/NIN photo, signed result with typed reason code. With `FACE_MATCH_SHADOW_ENABLED=true`, Backend may send `shadow: true` and `selfie_base64` instead of `capture_ref`; the result comes back with `shadow: true` and must not drive a KYC decision. |
+| `GET /v1/liveness/sessions/{session_id}/result` | Backend (`X-Service-Key`) | Signed final state of a session: `SUCCESSFUL`, `FAILED`, `IN_PROGRESS` or `EXPIRED` (abandoned), with attempts used. Sessions that expire unfinished are also POSTed once to `LIVENESS_RESULT_CALLBACK_URL` when it is set. |
+| `GET /v1/cms/captures?capture_ref=...` | CMS (`X-CMS-Key`, `X-Actor-Id`, `X-Access-Reason`) | The stored live capture, within `CAPTURE_RETENTION_DAYS`. Every call is written to the capture access audit log. |
 | `POST /api/analyze`, `/api/pad-frame` | Web demo | Single-frame diagnostics (not part of the liveness decision). |
 | `POST /api/demo/face-match` | Web demo | Face match playground on the same path as `/v1/face-match`. Only with `ENABLE_DEMO_ENDPOINTS=true`, never in production. |
 | `GET /api/health` | Ops | Always 200 while running; reports each component. |
@@ -115,9 +117,15 @@ tests/js/rules.test.mjs` passes. CI needs Node for this check.
 Biometric data never goes into git. Version evaluation sets with DVC on the team bucket
 (`pip install -e ".[mlops]"`).
 
+## Deploying on AWS
+
+See `docs/DEPLOY.md`. In short: `CAPTURE_STORE_BACKEND=s3`, `REDIS_URL` set, both log paths set to `-`, and
+the signing key passed as `RESULT_SIGNING_PRIVATE_KEY`.
+
 ## Still to do before production
 
 - Commercially licensed face embedding model (the registered baseline is research-only).
-- Redis-backed session, nonce and idempotency stores for more than one worker.
-- Object-store capture adapter agreed with the Backend; session-token auth on `/v1/liveness/captures`.
+- Provision Redis and set `REDIS_URL` (sessions, nonces, replay fingerprints and idempotency are shared through it).
+- Schedule `liveness captures purge` daily; rotate capture keys with `liveness captures rotate-key`.
+- Session-token auth on `/v1/liveness/captures`.
 - Threshold calibration of PAD and face match on consented local data.

@@ -1,20 +1,4 @@
-"""Camera-agnostic 3D head pose estimation.
-
-Two estimators share one coordinate convention (MediaPipe camera coordinates, R = Rz(roll) Ry(yaw) Rx(pitch)):
-  * estimate_pose_from_landmarks: rigid upper-face 3D Procrustes (Horn's optimal unit-quaternion method) on
-    MediaPipe's 478-point face mesh. Because landmarks are predicted in aligned face-crop coordinates, this is
-    invariant to camera FOV, aspect ratio, resolution, off-center framing (no virtual-FOV parallax bias), and
-    lower-face / eyelid expressions (smile, blink, jaw open).
-  * estimate_pose: SVD-projected SO(3) Euler angles from MediaPipe's 4x4 facial transformation matrix (fallback).
-
-challenge_pose converts raw angles to the convention challenges use:
-  yaw   < 0 when the user turns to their own left,  > 0 to their own right
-  pitch > 0 when the user looks up,                  < 0 when they look down
-
-For active challenges, relative_challenge_pose computes the true 3D relative rotation R_rel = R_base^T R_curr
-via unit quaternions, eliminating cross-axis yaw/pitch/roll coupling on low-held phones or tilted webcams.
-JS twin: web/js/rules.js (parity-tested via tests/parity/rule_cases.json).
-"""
+"""Estimate head pose from MediaPipe landmarks or its facial transformation matrix."""
 from __future__ import annotations
 
 import math
@@ -22,9 +6,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
-# 36 symmetric rigid upper-face landmarks (forehead, glabella, nose bridge/tip/base, eye corners, temples,
-# cheekbones) in MediaPipe canonical camera coordinates (+x right, +y up, +z toward camera, centered).
-# Excludes chin, jaw, lips, mouth, and eyelids so expressions do not perturb head pose.
+# Rigid upper-face landmarks in MediaPipe canonical coordinates; excludes expression-sensitive features.
 RIGID_CANONICAL_POINTS: tuple[tuple[int, tuple[float, float, float]], ...] = (
     (10, (0.0000, 6.1714, 1.5290)),
     (151, (0.0000, 4.4550, 2.0748)),
@@ -103,7 +85,7 @@ def estimate_pose(matrix) -> dict[str, float]:
 
 
 def challenge_pose(raw: dict) -> dict[str, float]:
-    """Raw pose to the challenge convention (own-left turn negative, looking up positive)."""
+    """Convert pose angles to the challenge sign convention."""
     return {"yaw": -float(raw["yaw"]), "pitch": -float(raw["pitch"]), "roll": float(raw.get("roll", 0.0))}
 
 
@@ -136,7 +118,7 @@ def quaternion_multiply(q1: Sequence[float], q2: Sequence[float]) -> tuple[float
 
 
 def average_quaternions(quats: Sequence[Sequence[float]]) -> tuple[float, float, float, float]:
-    """Hemisphere-aligned chordal mean of unit quaternions on SO(3)."""
+    """Average unit quaternions after aligning their signs."""
     if not quats:
         raise ValueError('Cannot average an empty quaternion sequence')
     ref = np.asarray(quats[0], dtype=np.float64)
@@ -160,7 +142,7 @@ def average_quaternions(quats: Sequence[Sequence[float]]) -> tuple[float, float,
 
 
 def _horn_quaternion(a_centered: np.ndarray, b_centered: np.ndarray) -> tuple[float, float, float, float]:
-    """Horn's (1987) closed-form optimal SO(3) unit quaternion aligning a_centered -> b_centered."""
+    """Find the quaternion that aligns the centered landmark sets."""
     s = a_centered.T @ b_centered
     sxx, sxy, sxz = s[0]
     syx, syy, syz = s[1]
@@ -224,7 +206,7 @@ def _extract_point(pt: Any) -> tuple[float, float, float]:
 def pose_quaternion_from_landmarks(
     points: Sequence[Any], width: float, height: float
 ) -> tuple[float, float, float, float]:
-    """Camera-agnostic SO(3) unit quaternion from MediaPipe's 3D face landmarks."""
+    """Estimate a pose quaternion from MediaPipe's 3D face landmarks."""
     w, h = float(width), float(height)
     if not (math.isfinite(w) and math.isfinite(h) and w > 0.0 and h > 0.0):
         raise ValueError('Invalid frame dimensions')
@@ -254,12 +236,11 @@ def estimate_pose_with_quaternion(
 
 
 def estimate_pose_from_landmarks(points: Sequence[Any], width: float, height: float) -> dict[str, float]:
-    """Camera-agnostic raw Euler angles (degrees) from 3D face landmarks."""
+    """Estimate Euler angles from MediaPipe's 3D face landmarks."""
     return estimate_pose_with_quaternion(points, width, height)[0]
 
 
 def relative_challenge_pose(q_base: Sequence[float], q_curr: Sequence[float]) -> dict[str, float]:
-    """True 3D relative pose in the user's own head frame (R_rel = R_base^T R_curr), in challenge convention."""
+    """Return pose relative to the user's baseline orientation."""
     q_rel = quaternion_multiply(quaternion_conjugate(q_base), q_curr)
     return challenge_pose(rotation_to_euler(quaternion_to_rotation(q_rel)))
-

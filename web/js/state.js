@@ -39,7 +39,7 @@ export const appState = {
   running: false,
   config: {
     confidence: 0.5, presence_confidence: 0.5, tracking_confidence: 0.5, fps: 15,
-    // positioning and quality thresholds arrive from /config.json; rules.js holds the same defaults.
+    // The server supplies positioning and quality thresholds; rules.js provides fallback defaults.
   },
 };
 

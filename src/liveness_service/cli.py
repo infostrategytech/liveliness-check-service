@@ -199,6 +199,19 @@ def _cmd_init_secrets(args) -> int:
     return 0
 
 
+def _cmd_captures(args) -> int:
+    from liveness_service.storage.capture_store import build_capture_store
+
+    s = get_settings()
+    store = build_capture_store(s)
+    if args.action == "rotate-key":
+        print(f"Re-encrypted {store.rotate_keys()} captures with the first CAPTURE_ENCRYPTION_KEY.")
+    else:
+        print(f"Deleted {store.purge(s.CAPTURE_RETENTION_DAYS * 86400)} captures older than "
+              f"{s.CAPTURE_RETENTION_DAYS} days.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="liveness", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -246,6 +259,10 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--report", type=Path, default=Path("artifacts/reports/quality_calibration.json"))
     q.add_argument("--write", action="store_true", help="save to configs/quality_thresholds.yaml")
     sp.set_defaults(func=_cmd_calibrate)
+
+    sp = sub.add_parser("captures", help="stored captures: re-encrypt with the new key, or purge past retention")
+    sp.add_argument("action", choices=["rotate-key", "purge"])
+    sp.set_defaults(func=_cmd_captures)
 
     sp = sub.add_parser("init-secrets", help="create local .env, signing key, encryption key and API key")
     sp.add_argument("--force", action="store_true")

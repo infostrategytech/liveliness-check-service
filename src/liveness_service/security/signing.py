@@ -1,6 +1,6 @@
 """Signs results so the Backend can trust them regardless of the transport.
 
-ES256 (default): private key from RESULT_SIGNING_KEY_PATH; the public key is served at /.well-known/jwks.json.
+ES256 (default): private key from RESULT_SIGNING_PRIVATE_KEY (PEM text) or RESULT_SIGNING_KEY_PATH; the public key is served at /.well-known/jwks.json.
 HS256: shared secret, simpler to set up but both sides hold the signing key.
 """
 from __future__ import annotations
@@ -61,10 +61,13 @@ def build_signer(settings) -> ResultSigner:
     alg, kid = settings.RESULT_SIGNING_ALG, settings.RESULT_SIGNING_KID
     if alg == "HS256":
         return ResultSigner(alg, kid, secret=settings.RESULT_SIGNING_SECRET.get_secret_value())
+    pem = settings.RESULT_SIGNING_PRIVATE_KEY.get_secret_value().strip()
+    if pem:
+        return ResultSigner(alg, kid, private_pem=pem.replace("\\n", "\n").encode())
     path = settings.RESULT_SIGNING_KEY_PATH
     if path and path.is_file():
         return ResultSigner(alg, kid, private_pem=path.read_bytes())
     if settings.is_production:
-        raise RuntimeError("RESULT_SIGNING_KEY_PATH must point to a PEM key in production")
+        raise RuntimeError("Set RESULT_SIGNING_PRIVATE_KEY or RESULT_SIGNING_KEY_PATH in production")
     logger.warning("signing.ephemeral_dev_key: results are signed with a throwaway key")
     return ResultSigner(alg, kid + "-dev", private_pem=ResultSigner.generate_dev_key())

@@ -82,7 +82,7 @@ export function assessBrowserQuality(source, cropData, box) {
       bgCnt++;
     }
   }
-  // Same measurements and decision rule as the server (rules.js twins of pipelines/quality/metrics.py).
+  // Use the same quality checks as the server.
   const faceLuma = new Float32Array(IMG * IMG);
   const m = Math.floor(IMG * 0.15);
   let innerSum = 0, innerCnt = 0;

@@ -27,7 +27,7 @@ class TraceRules:
     # challenges are judged relative to the user's resting 3D orientation (SO(3)).
     max_pose_baseline_deg: float = 30.0
     max_pitch_baseline_deg: float = 40.0
-    max_pose_baseline_spread_deg: float = 6.0
+    max_pose_baseline_spread_deg: float = 8.5
     default_hold_ms: float = 300.0
     hold_ms: Mapping[str, float] = field(default_factory=lambda: {"BLINK": 0.0, "OPEN_MOUTH": 160.0})
     min_target_frames: Mapping[str, int] = field(default_factory=lambda: {"BLINK": 1})

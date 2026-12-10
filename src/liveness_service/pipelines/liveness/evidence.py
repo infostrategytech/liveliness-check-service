@@ -1,15 +1,4 @@
-"""Server-derived challenge evidence: rebuild every challenge trace from the uploaded frames.
-
-The client sends, per challenge, a burst of timestamped frames. The server measures the movement in each frame
-itself, runs the capture-trace state machine and picks the peak frame of each challenge for the downstream
-integrity, occlusion and PAD checks. Client-side numbers are never trusted in this mode.
-
-Speed: this is the slowest step of a liveness check, so it is built for it.
-  * Challenge frames go through the landmarker only (it finds the face itself), not the full frame assessment.
-    Only the neutral frame and the chosen peak frames get the full checks.
-  * Each challenge is measured on its own worker with its own landmarker, in parallel.
-  * A challenge stops reading frames as soon as its movement is confirmed.
-"""
+"""Build challenge traces and peak frames from uploaded frame groups."""
 from __future__ import annotations
 
 import logging
@@ -30,12 +19,12 @@ from liveness_service.pipelines.liveness.state_machine import DEFAULT_VERIFIER, 
 logger = logging.getLogger(__name__)
 
 TimedFrame = Tuple[float, bytes]
-# Blur or a clipped face box can be retried; other reasons reject the challenge.
+# These frame-quality failures can be retried.
 SKIPPABLE = {"NO_FACE", "FACE_OUT_OF_FRAME", "FACE_NOT_CENTERED", "IMAGE_BLURRY", "LANDMARKS_UNAVAILABLE",
              "POSE_UNAVAILABLE", "LOW_LIGHT", "OVEREXPOSED", "FACE_TOO_FAR", "FACE_TOO_CLOSE"}
 
 
-# Verdicts more frames cannot change (they depend on the first samples or on an order already broken).
+# More frames cannot change these verdicts.
 TERMINAL = {"NEUTRAL_NOT_STABLE", "INVALID_TIMESTAMPS", "INVALID_FACE_COUNT", "FRAME_GAP_TOO_LARGE"}
 
 
@@ -132,7 +121,7 @@ class LandmarkerMeasurer:
 
 class ServerEvidenceBuilder:
     def __init__(self, frame_assessor, verifier: CaptureTraceVerifier = DEFAULT_VERIFIER,
-                 max_skipped_ratio: float = 0.3, decode: Callable = decode_camera_frame,
+                 max_skipped_ratio: float = 0.45, decode: Callable = decode_camera_frame,
                  measurers: Optional[Sequence[Any]] = None, detector=None):
         """measurers: one per parallel worker (each owns its model; MediaPipe tasks are not thread-safe).
         detector: refines the face box of each chosen peak frame; the landmark box is used without it."""

@@ -102,11 +102,11 @@ def check_motion_and_continuity(
             return ("STATIC_PHOTO_DETECTED", {"step_index": idx, "mad": round(mad, 2), "p95": round(p95, 2)}), motions, bg_jumps, sims
         jump = abs(background_luminance(s_im, s_bx) - neutral_bg)
         bg_jumps.append(round(jump, 2))
-        if jump > 65.0:
+        if jump > 80.0:
             return ("LIGHTING_DISCONTINUITY", {"step_index": idx, "bg_luma_jump": round(jump, 2)}), motions, bg_jumps, sims
         sim = appearance_similarity(neutral_crop, s_cr)
         sims.append(round(sim, 3))
-        if sim < 0.58:
+        if sim < 0.45:
             return ("FACE_CONSISTENCY_FAILED", {"step_index": idx, "appearance_sim": round(sim, 3)}), motions, bg_jumps, sims
     return None, motions, bg_jumps, sims
 

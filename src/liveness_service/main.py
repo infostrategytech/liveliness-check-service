@@ -1,6 +1,7 @@
 """Application factory. Run with: liveness serve   (or uvicorn liveness_service.main:app)."""
 from __future__ import annotations
 
+import logging
 import threading
 from contextlib import asynccontextmanager
 from typing import Optional
@@ -24,8 +25,13 @@ def create_app(settings: Optional[Settings] = None, container: Optional[ServiceC
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if settings.WARMUP_ON_STARTUP:
-            # In the background: the server answers health checks at once, models are hot before real traffic.
+            # Keep startup probes responsive while models warm up.
             threading.Thread(target=container.warmup, name="model-warmup", daemon=True).start()
+        if settings.LIVENESS_EXPIRY_SWEEP_SEC > 0:
+            try:
+                container.session_results.start(settings.LIVENESS_EXPIRY_SWEEP_SEC)
+            except Exception:  # a missing signing key must not stop the service; results stay readable by GET
+                logging.getLogger(__name__).exception("session_result.sweeper_not_started")
         yield
         container.close()
 

@@ -1,5 +1,6 @@
-from liveness_service.api.routers import analyze, captures, demo, face_match, health, ops
+from liveness_service.api.routers import analyze, captures, cms, demo, face_match, health, ops, sessions
 
-ALL_ROUTERS = [health.router, analyze.router, captures.router, face_match.router, ops.router, demo.router]
+ALL_ROUTERS = [health.router, analyze.router, captures.router, face_match.router, sessions.router, cms.router,
+               ops.router, demo.router]
 
 __all__ = ["ALL_ROUTERS"]

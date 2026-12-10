@@ -1,5 +1,5 @@
 import { $, appState, applyThresholds, clearBars, dom, loadRuntimeConfigAndThresholds, resetOcclusionFlags, say, setStatus, updateFlags } from "./state.js";
-import { activeDelegate, closeDetectors, extractFaceMetrics, imageDetector, loadDetectors, nextTimestamp, noteDetection, positioningIssue, resetPoseSmoothing, videoLandmarker } from "./tracker.js";
+import { activeDelegate, closeDetectors, extractFaceMetrics, imageDetector, loadDetectors, nextTimestamp, noteDetection, positioningIssue, resetPoseSmoothing, resetWatchdog, videoLandmarker } from "./tracker.js";
 import { attachStream, openCamera, populateCameraPicker, rememberCamera } from "./camera.js";
 import { drawGuide } from "./guide.js";
 import { analyzeWithBackend, assessBrowserQuality, checkBackendHealth, drawFaceCrop, loadBrowserModel, onnxSession, toTensor } from "./occlusion.js";
@@ -60,11 +60,18 @@ async function loop(token) {
     if (dom.overlay.width !== w || dom.overlay.height !== h) { dom.overlay.width = w; dom.overlay.height = h; }
 
     let metrics = null, nFaces = 0;
-    if (videoLandmarker) {
-      let res = { faceLandmarks: [] };
-      try { res = videoLandmarker.detectForVideo(dom.video, nextTimestamp(now)); } catch { /* skip this frame */ }
+    if (!videoLandmarker) {
+      say("Loading face tracker...", true);
+    } else {
+      let res = { faceLandmarks: [] }, detectErr = false;
+      try {
+        res = videoLandmarker.detectForVideo(dom.video, nextTimestamp(now));
+      } catch (err) {
+        detectErr = true;
+        console.warn("FaceLandmarker detectForVideo error:", err);
+      }
       nFaces = res.faceLandmarks ? res.faceLandmarks.length : 0;
-      noteDetection(nFaces);
+      noteDetection(nFaces, detectErr);
       let bestArea = -1;
       (res.faceLandmarks || []).forEach((lms, i) => {
         const m = extractFaceMetrics(lms, res.faceBlendshapes?.[i], w, h, res.facialTransformationMatrixes?.[i], now);
@@ -75,7 +82,9 @@ async function loop(token) {
 
     lastMetrics = metrics; lastFaces = nFaces;
 
-    if (!metrics) {
+    if (!videoLandmarker) {
+      latestBox = null;
+    } else if (!metrics) {
       latestBox = null; resetOcclusionFlags(); clearBars(); clearPadBar(); appState.lastQuality = null;
       if (faceLostAt === null) faceLostAt = now;
       if (now - faceLostAt >= 250) resetPoseSmoothing();
@@ -109,7 +118,8 @@ async function loop(token) {
         // Occlusion every ~150 ms, not every frame: on phones a per-frame run starves the tracker and the
         // challenge hold timing.
         // Not awaited: the tracker keeps running at camera rate while the model works.
-        if (cropData && !occBusy && now - lastOccAt >= 150) {
+        const occInterval = inChallenge ? 260 : 150;
+        if (cropData && !occBusy && now - lastOccAt >= occInterval) {
           lastOccAt = now; occBusy = true;
           const t0 = performance.now();
           onnxSession.run({ face: toTensor(cropData) }).then(out => {
@@ -159,6 +169,8 @@ async function startCamera(deviceId) {
     stream.getVideoTracks().forEach(t => t.addEventListener("ended", () => { if (token === generation) stopCamera("Camera disconnected."); }));
   } catch (e) { stream?.getTracks().forEach(t => t.stop()); stream = null; setStatus(e.message); say(e.message, false); return; }
   appState.running = true; lastVideoTime = -1; latencyEma = null; fpsEma = null; lastFrameAt = performance.now();
+  resetWatchdog();
+  if (!videoLandmarker) loadDetectors();
   dom.start.textContent = "Stop camera"; dom.start.classList.remove("primary");
   resetOcclusionFlags(); say("Camera active.", true);
   rafId = requestAnimationFrame(() => loop(token));
@@ -179,7 +191,7 @@ if (dom.cameraSelect) dom.cameraSelect.onchange = async () => {
   rememberCamera(dom.cameraSelect.value);
   if (appState.running) { stopCamera("Switching camera..."); await startCamera(dom.cameraSelect.value); }
 };
-dom.startLiveness.onclick = () => beginLivenessSession(() => startCamera(), () => Boolean(videoLandmarker));
+dom.startLiveness.onclick = () => beginLivenessSession(() => startCamera(), async () => Boolean(videoLandmarker || await loadDetectors()));
 dom.cancelLiveness.onclick = () => { resetLiveness("Liveness check cancelled."); say("Liveness check cancelled.", false); };
 dom.margin.oninput = () => { dom.marginVal.textContent = (+dom.margin.value).toFixed(2); if (!appState.running && appState.lastImage) runStaticImage(appState.lastImage); };
 dom.nframes.oninput = () => { dom.nframesVal.textContent = dom.nframes.value; };

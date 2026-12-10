@@ -1,11 +1,9 @@
-// Capture rules shared with the server. Pure functions, no imports, so Node can test them against the same
-// fixture the Python tests use (tests/parity/rule_cases.json). Thresholds come from /config.json.
-// Keep each function in step with its Python twin named in the comment; the parity tests fail otherwise.
+// Keep these browser rules aligned with the Python pipeline; parity tests use tests/parity/rule_cases.json.
 
 export const POSITIONING_DEFAULTS = { min_ratio: 0.25, max_ratio: 0.75, center_tolerance: 0.15, min_face_px: 112, edge_margin: 0.02 };
 export const QUALITY_DEFAULTS = {
-  min_face_px: 80, min_sharpness: 45, min_face_brightness: 50, max_face_brightness: 235,
-  max_backlight_diff: 70, backlight_face_ceiling: 105,
+  min_face_px: 64, min_sharpness: 20, min_face_brightness: 30, max_face_brightness: 242,
+  max_backlight_diff: 85, backlight_face_ceiling: 105,
 };
 
 /** Python: pipelines/frame_assessment/positioning.py assess_position. box = {x, y, width, height}. */
@@ -23,8 +21,7 @@ export function positioningCode(box, width, height, cfg = POSITIONING_DEFAULTS) 
   return "OK";
 }
 
-/** Browser guidance: the server rule with a small safety margin, because the browser's landmark box is not the
- *  server's detector box. Never accepts a box the server rule rejects. Returns a message or null. */
+/** Apply a small margin to the server positioning rule for browser guidance. */
 export function positioningGuidance(box, width, height, cfg = POSITIONING_DEFAULTS) {
   if (!width || !height) return "Waiting for the camera.";
   const strict = positioningCode(box, width, height, cfg);
@@ -75,8 +72,7 @@ export function qualityFlags({ faceMinSide, sharpness, faceBrightness, bgBrightn
   return flags;
 }
 
-/** 3x3 rotation (row-major rows) from a MediaPipe facial transformation matrix, columns normalised to drop scale.
- *  Accepts 16 numbers in row-major or column-major order (told apart by where the translation sits). */
+/** Extract a normalized 3x3 rotation from a MediaPipe transformation matrix. */
 export function rotationFromMatrix(d) {
   const colMajor = Math.abs(d[12]) + Math.abs(d[13]) + Math.abs(d[14]) > Math.abs(d[3]) + Math.abs(d[7]) + Math.abs(d[11]);
   const at = (r, c) => (colMajor ? d[c * 4 + r] : d[r * 4 + c]);

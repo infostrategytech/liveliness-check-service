@@ -1,7 +1,4 @@
-"""Composition root: builds every component from settings and the model registry, once, on first use.
-
-Routers never construct services. Tests pass overrides (fakes) by component name.
-"""
+"""Build and provide application components."""
 from __future__ import annotations
 
 import logging
@@ -24,13 +21,15 @@ from liveness_service.pipelines.frame_assessment.occlusion import OcclusionQuali
 from liveness_service.pipelines.liveness.challenge_manager import LivenessChallengeManager
 from liveness_service.pipelines.liveness.evidence import LandmarkerMeasurer, ServerEvidenceBuilder
 from liveness_service.pipelines.liveness.passive import PassiveLivenessPipeline
+from liveness_service.pipelines.liveness.session_store import InMemorySessionStore
 from liveness_service.registry.model_registry import ModelRegistry, ModelRegistryError
 from liveness_service.security.auth import ServiceKeyAuthenticator
-from liveness_service.security.idempotency import InMemoryIdempotencyStore
+from liveness_service.security.idempotency import InMemoryIdempotencyStore, RedisIdempotencyStore
 from liveness_service.security.signing import build_signer
 from liveness_service.services.face_match import FaceMatchService
 from liveness_service.services.liveness import ActiveEvidencePolicy, LivenessService
-from liveness_service.storage.capture_store import LocalCaptureStore
+from liveness_service.services.session_results import SessionResultReporter
+from liveness_service.storage.capture_store import CaptureStore, build_capture_store
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +126,8 @@ class ServiceContainer:
     def challenge_manager(self) -> LivenessChallengeManager:
         s = self.settings
         return self._get("challenge_manager", lambda: LivenessChallengeManager(
-            s.LIVENESS_NUM_CHALLENGES, s.LIVENESS_SESSION_TTL_SEC, s.LIVENESS_MAX_ATTEMPTS))
+            s.LIVENESS_NUM_CHALLENGES, s.LIVENESS_SESSION_TTL_SEC, s.LIVENESS_MAX_ATTEMPTS,
+            store=self.session_store))
 
     @property
     def passive_liveness(self) -> PassiveLivenessPipeline:
@@ -144,8 +144,7 @@ class ServiceContainer:
     @property
     def evidence_builder(self) -> ServerEvidenceBuilder:
         def build():
-            # One landmarker per worker: challenges are measured in parallel and MediaPipe tasks are not
-            # thread-safe. The shared detector only refines the few chosen peak frames.
+            # MediaPipe tasks are not thread-safe, so each worker needs its own landmarker.
             spec, path = self._resolve("face_landmarker")
             measurers = [LandmarkerMeasurer(FaceLandmarker(path, spec.version, self.settings.MIN_FACE_DETECTION_CONFIDENCE,
                                                            self.settings.MIN_FACE_PRESENCE_CONFIDENCE))
@@ -163,25 +162,66 @@ class ServiceContainer:
     def face_match_service(self) -> FaceMatchService:
         return self._get("face_match_service", lambda: FaceMatchService(
             self.face_match, self.capture_store, self.signer, self.idempotency, self.recorder,
-            self.settings.FACE_MATCH_MAX_ID_PHOTO_BYTES))
+            self.settings.FACE_MATCH_MAX_ID_PHOTO_BYTES, shadow_enabled=self.settings.FACE_MATCH_SHADOW_ENABLED,
+            max_selfie_bytes=self.settings.MAX_IMAGE_BYTES))
 
     # Infrastructure
     @property
-    def capture_store(self) -> LocalCaptureStore:
-        def build():
-            key = self.settings.CAPTURE_ENCRYPTION_KEY.get_secret_value() or None
-            if key is None and self.settings.ENVIRONMENT != "development":
-                raise RuntimeError("CAPTURE_ENCRYPTION_KEY is required outside development")
-            return LocalCaptureStore(self.settings.CAPTURE_STORE_DIR, key)
-        return self._get("capture_store", build)
+    def capture_store(self) -> CaptureStore:
+        return self._get("capture_store", lambda: build_capture_store(self.settings))
 
     @property
     def signer(self):
         return self._get("signer", lambda: build_signer(self.settings))
 
     @property
-    def idempotency(self) -> InMemoryIdempotencyStore:
-        return self._get("idempotency", lambda: InMemoryIdempotencyStore(self.settings.IDEMPOTENCY_TTL_SEC))
+    def redis(self):
+        def build():
+            import redis
+
+            return redis.Redis.from_url(self.settings.REDIS_URL)
+        return self._get("redis", build)
+
+    @property
+    def session_store(self):
+        s = self.settings
+
+        def build():
+            kw = dict(num_challenges=s.LIVENESS_NUM_CHALLENGES, session_ttl_sec=s.LIVENESS_SESSION_TTL_SEC,
+                      max_attempts=s.LIVENESS_MAX_ATTEMPTS, retain_sec=s.LIVENESS_SESSION_RETAIN_SEC)
+            if s.REDIS_URL:
+                from liveness_service.pipelines.liveness.redis_session_store import RedisSessionStore
+
+                return RedisSessionStore(self.redis, prefix=s.REDIS_KEY_PREFIX, **kw)
+            if s.is_production:
+                logger.warning("REDIS_URL is not set: sessions are per process and lost on restart")
+            return InMemorySessionStore(**kw)
+        return self._get("session_store", build)
+
+    @property
+    def idempotency(self):
+        s = self.settings
+
+        def build():
+            if s.REDIS_URL:
+                return RedisIdempotencyStore(self.redis, s.IDEMPOTENCY_TTL_SEC, prefix=s.REDIS_KEY_PREFIX + "idem:")
+            return InMemoryIdempotencyStore(s.IDEMPOTENCY_TTL_SEC)
+        return self._get("idempotency", build)
+
+    @property
+    def session_results(self) -> SessionResultReporter:
+        s = self.settings
+        return self._get("session_results", lambda: SessionResultReporter(
+            self.session_store, self.signer, s.LIVENESS_RESULT_CALLBACK_URL or None,
+            s.LIVENESS_RESULT_CALLBACK_KEY.get_secret_value() or None, recorder=self.recorder))
+
+    @property
+    def cms_authenticator(self) -> ServiceKeyAuthenticator:
+        return self._get("cms_authenticator", lambda: ServiceKeyAuthenticator(self.settings.cms_api_keys))
+
+    @property
+    def capture_audit(self) -> PredictionLogger:
+        return self._get("capture_audit", lambda: PredictionLogger(self.settings.CAPTURE_AUDIT_LOG_PATH))
 
     @property
     def authenticator(self) -> ServiceKeyAuthenticator:
@@ -195,7 +235,7 @@ class ServiceContainer:
 
     # Lifecycle
     def readiness(self) -> Dict[str, Dict[str, Any]]:
-        """Try to build each model-backed component and report its state without raising."""
+        """Report readiness for model-backed components."""
         out: Dict[str, Dict[str, Any]] = {}
         for name in ("frame_assessor", "occlusion_gate", "pad_model", "face_match"):
             try:
@@ -206,8 +246,7 @@ class ServiceContainer:
         return out
 
     def warmup(self) -> Dict[str, float]:
-        """Load every model and run it once on a blank frame, so no user pays for lazy loading, ONNX session
-        allocation or MediaPipe graph start-up. Failures are logged, never raised."""
+        """Load and run each model once; log failures without aborting startup."""
         import time
 
         import numpy as np
@@ -240,7 +279,8 @@ class ServiceContainer:
         with self._lock:
             for name, component in list(self._cache.items()):
                 close = getattr(component, "close", None)
-                if callable(close) and name in {"face_detector", "face_landmarker", "pad_model", "evidence_builder"}:
+                if callable(close) and name in {"face_detector", "face_landmarker", "pad_model", "evidence_builder",
+                                                "session_results"}:
                     try:
                         close()
                     except Exception:

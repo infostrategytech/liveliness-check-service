@@ -17,18 +17,10 @@ class DeviceSignals(BaseModel):
 
 
 class ChallengeEvidence(BaseModel):
-    """Evidence for an active challenge package.
-
-    groups (server-derived, preferred): per challenge, the capture timestamps in ms of its frames. step_frames
-    then carries every frame of every group, in order, and the server measures the movement itself.
-    neutral_box, step_boxes, steps (legacy client traces): one step frame per challenge plus device-measured
-    traces; accepted only when LIVENESS_ALLOW_CLIENT_TRACES=true.
-    """
+    """Client-supplied frame timestamps and optional legacy traces."""
 
     groups: list[list[float]] | None = Field(default=None, max_length=6)
-    # Streaming: send one challenge's frames as soon as it is done (step_index set, one group, no neutral_frame
-    # file needed). The server measures it at once and answers STEP_ACCEPTED or STEP_RETRY. The final package
-    # then sends an empty group for every accepted step.
+    # Set for an individual streamed challenge upload.
     step_index: int | None = Field(default=None, ge=0, le=5)
     neutral_box: dict[str, float] | None = None
     step_boxes: list[dict[str, float] | None] = Field(default_factory=list, max_length=6)
@@ -36,7 +28,7 @@ class ChallengeEvidence(BaseModel):
 
 
 class CaptureMetadata(BaseModel):
-    """One capture package. challenge_id null = passive check on neutral_frame; set = answer to that challenge."""
+    """Metadata for one passive check or active challenge submission."""
 
     package_id: str = Field(min_length=1, max_length=128)
     kyc_session_id: str = Field(min_length=1, max_length=128)

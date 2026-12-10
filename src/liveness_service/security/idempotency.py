@@ -1,8 +1,4 @@
-"""Idempotency cache: a retried request with the same key gets the original response.
-
-The in-memory store works for a single worker. Use RedisIdempotencyStore (same interface) once the
-service runs more than one worker or replica.
-"""
+"""Cache responses by idempotency key."""
 from __future__ import annotations
 
 import hashlib
@@ -52,3 +48,31 @@ class InMemoryIdempotencyStore:
             now = time.time()
             self._evict(now)
             self._items[key] = (now + self._ttl, fp, response)
+
+
+class RedisIdempotencyStore:
+    """Redis-backed idempotency store for multiple workers."""
+
+    def __init__(self, client, ttl_sec: int, prefix: str = "liveness:idem:"):
+        self.r = client
+        self._ttl = ttl_sec
+        self._p = prefix
+
+    @classmethod
+    def from_url(cls, url: str, ttl_sec: int) -> "RedisIdempotencyStore":
+        import redis
+
+        return cls(redis.Redis.from_url(url), ttl_sec)
+
+    def get(self, key: str, fp: str) -> Optional[Dict[str, Any]]:
+        raw = self.r.get(self._p + key)
+        if raw is None:
+            return None
+        item = json.loads(raw)
+        if item["fp"] != fp:
+            raise IdempotencyConflict(key)
+        return item["response"]
+
+    def put(self, key: str, fp: str, response: Dict[str, Any]) -> None:
+        # NX ensures only the first worker stores a response.
+        self.r.set(self._p + key, json.dumps({"fp": fp, "response": response}), ex=self._ttl, nx=True)

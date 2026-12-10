@@ -1,9 +1,4 @@
-"""Development playground: face match against an uploaded ID photo, and server-side liveness guidance.
-
-It builds the same FaceMatchRequest the Backend sends and runs it through FaceMatchService, so what you see
-here is what the Backend would get, signature included. Disabled unless ENABLE_DEMO_ENDPOINTS=true, and never
-served in production.
-"""
+"""Development-only face-match and liveness-guidance endpoints."""
 from __future__ import annotations
 
 import base64
@@ -103,8 +98,7 @@ async def demo_liveness_guidance(
     container=Depends(get_container),
     assessor=Depends(component("frame_assessor")),
 ) -> dict:
-    """Server-side live guidance: assess one frame, measure the movement and run the capture-trace state machine
-    on the client's running trace. Advisory only: the final package is re-measured from its own frames."""
+    """Assess one frame and return advisory challenge guidance."""
     data = await read_image(frame, container.settings.MAX_IMAGE_BYTES, "Frame")
     try:
         image = decode_camera_frame(data)

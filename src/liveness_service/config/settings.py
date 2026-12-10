@@ -1,8 +1,3 @@
-"""Application settings, loaded from environment variables and an optional .env file.
-
-Model files, versions, checksums and licences are not configured here: they live in the model registry
-(configs/models.yaml). Settings only point at the registry and hold runtime policy.
-"""
 from __future__ import annotations
 
 import os
@@ -45,12 +40,12 @@ class Settings(BaseSettings):
     MIN_FACE_PRESENCE_CONFIDENCE: float = Field(default=0.5, ge=0, le=1)
     MIN_FACE_TRACKING_CONFIDENCE: float = Field(default=0.5, ge=0, le=1)
     TARGET_INFERENCE_FPS: int = Field(default=10, gt=0)
-    # Face positioning, shared by the server checks and the browser/mobile capture guide (served in /config.json).
-    # Ratios are against the shorter image side, so one rule fits portrait phones, landscape webcams and tablets.
+    # Shared with the browser guide through /config.json.
+    # Ratios use the shorter image dimension.
     FACE_MIN_RATIO: float = Field(default=0.25, gt=0, lt=1)
     FACE_MAX_RATIO: float = Field(default=0.75, gt=0, le=1)
     FACE_CENTER_TOLERANCE: float = Field(default=0.15, gt=0, lt=0.5)
-    FACE_MIN_PX: float = Field(default=112.0, gt=0)  # face match crops at 112 px; less than that loses detail
+    FACE_MIN_PX: float = Field(default=112.0, gt=0)  # Minimum face crop size for face matching.
     FACE_EDGE_MARGIN: float = Field(default=0.02, ge=0, lt=0.2)
 
     # Passive PAD bands
@@ -61,39 +56,59 @@ class Settings(BaseSettings):
     LIVENESS_NUM_CHALLENGES: int = Field(default=3, ge=1, le=6)
     LIVENESS_SESSION_TTL_SEC: int = Field(default=600, ge=10, le=1800)
     LIVENESS_MAX_ATTEMPTS: int = Field(default=3, ge=1, le=10)
-    LIVENESS_STEP_UP_RATE: float = Field(default=1.0, ge=0, le=1)  # share of passive passes that still get challenges
+    LIVENESS_SESSION_RETAIN_SEC: int = Field(default=3600, ge=60)  # Keep final session results available after expiry.
+    # The backend can poll for expired results when no callback URL is set.
+    LIVENESS_RESULT_CALLBACK_URL: str = ""
+    LIVENESS_RESULT_CALLBACK_KEY: SecretStr = SecretStr("")  # Sent as X-Service-Key.
+    LIVENESS_EXPIRY_SWEEP_SEC: float = Field(default=30, ge=0)  # Set to 0 to disable the sweeper.
+    LIVENESS_STEP_UP_RATE: float = Field(default=1.0, ge=0, le=1)  # Fraction of passive passes that get a challenge.
     # Active evidence is measured by the server from uploaded frames.
     LIVENESS_ALLOW_CLIENT_TRACES: bool = False
     LIVENESS_MAX_FRAMES_PER_STEP: int = Field(default=45, ge=3, le=90)
     LIVENESS_MAX_CHALLENGE_FRAMES: int = Field(default=270, ge=3, le=540)
-    LIVENESS_MAX_EVIDENCE_BYTES: int = Field(default=40 * 1024 * 1024, gt=0)  # all frames of one package
+    LIVENESS_MAX_EVIDENCE_BYTES: int = Field(default=40 * 1024 * 1024, gt=0)  # Total size of a capture package.
     LIVENESS_MAX_STEP_DURATION_MS: int = Field(default=10_000, gt=0)
-    LIVENESS_EVIDENCE_WORKERS: int = Field(default=3, ge=1, le=8)  # challenges measured in parallel
-    WARMUP_ON_STARTUP: bool = True  # load and run every model once at startup, not on the first user's request
-    LIVENESS_EXPOSE_DIAGNOSTICS: bool = False  # per-frame trace diagnostics in responses; dev only
+    LIVENESS_EVIDENCE_WORKERS: int = Field(default=3, ge=1, le=8)  # Concurrent challenge measurements.
+    WARMUP_ON_STARTUP: bool = True  # Load models before serving requests.
+    LIVENESS_EXPOSE_DIAGNOSTICS: bool = False  # Include per-frame diagnostics in responses.
 
     # Uploads
     ENABLE_LOCAL_CAPTURE_API: bool = False
-    ENABLE_DEMO_ENDPOINTS: bool = False  # /api/demo/*: browser face-match playground; never on in production
+    ENABLE_DEMO_ENDPOINTS: bool = False  # Enables /api/demo/* routes.
     MAX_IMAGE_BYTES: int = Field(default=10 * 1024 * 1024, gt=0)
 
     # Face match
     FACE_EMBEDDER_MODEL_KEY: str = "face_embedder"
     FACE_MATCH_INCONCLUSIVE_MARGIN: float = Field(default=0.05, ge=0, le=0.5)
     FACE_MATCH_MAX_ID_PHOTO_BYTES: int = Field(default=2 * 1024 * 1024, gt=0)
+    # Compare against the current provider without using shadow results for KYC decisions.
+    FACE_MATCH_SHADOW_ENABLED: bool = False
 
     # Service security
-    SERVICE_API_KEYS: SecretStr = SecretStr("")  # comma-separated; list old and new keys during rotation
+    SERVICE_API_KEYS: SecretStr = SecretStr("")  # Comma-separated; supports key rotation.
     ALLOW_UNAUTHENTICATED_DEV: bool = False
     RESULT_SIGNING_ALG: str = Field(default="ES256", pattern="^(ES256|HS256)$")
     RESULT_SIGNING_KEY_PATH: Optional[Path] = None
+    RESULT_SIGNING_PRIVATE_KEY: SecretStr = SecretStr("")  # PEM text; takes priority over the path (ECS secrets)
     RESULT_SIGNING_SECRET: SecretStr = SecretStr("")
     RESULT_SIGNING_KID: str = "ai-face-match-1"
     IDEMPOTENCY_TTL_SEC: int = Field(default=24 * 3600, gt=0)
 
+    # Redis shares challenge and idempotency state across workers.
+    REDIS_URL: str = ""
+    REDIS_KEY_PREFIX: str = "liveness:"
+
     # Capture storage
+    CAPTURE_STORE_BACKEND: str = Field(default="local", pattern="^(local|s3)$")
     CAPTURE_STORE_DIR: Path = PROJECT_ROOT / "captures"
-    CAPTURE_ENCRYPTION_KEY: SecretStr = SecretStr("")
+    CAPTURE_S3_BUCKET: str = ""
+    CAPTURE_S3_PREFIX: str = "captures/"
+    CAPTURE_S3_KMS_KEY_ID: str = ""  # Empty uses the bucket's default encryption.
+    CAPTURE_ENCRYPTION_KEY: SecretStr = SecretStr("")  # Fernet keys; first encrypts, all decrypt.
+    CAPTURE_RETENTION_DAYS: int = Field(default=30, ge=1)
+    # CMS image access uses separate keys; each read is audit-logged.
+    CMS_API_KEYS: SecretStr = SecretStr("")
+    CAPTURE_AUDIT_LOG_PATH: Optional[Path] = PROJECT_ROOT / "artifacts" / "audit" / "capture_access.jsonl"
 
     # Monitoring
     PREDICTION_LOG_PATH: Optional[Path] = PROJECT_ROOT / "artifacts" / "predictions" / "decisions.jsonl"
@@ -116,6 +131,10 @@ class Settings(BaseSettings):
     @property
     def onnx_providers(self) -> list[str]:
         return [p.strip() for p in self.ONNX_PROVIDERS.split(",") if p.strip()]
+
+    @property
+    def cms_api_keys(self) -> list[str]:
+        return [k.strip() for k in self.CMS_API_KEYS.get_secret_value().split(",") if k.strip()]
 
     @property
     def service_api_keys(self) -> list[str]:

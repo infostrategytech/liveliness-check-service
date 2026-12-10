@@ -1,4 +1,4 @@
-// Demo UI for live or uploaded photos compared against an ID photo.
+// Face-match demo for live captures or uploaded selfies.
 const $ = id => document.getElementById(id);
 
 const el = {
@@ -37,7 +37,7 @@ function setMode(mode) {
   refreshButton();
 }
 
-/** Called by the liveness flow when the server confirms a live capture and returns its capture_ref. */
+/** Store a verified live capture for face matching. */
 export function setLiveCapture(result, previewUrl) {
   if (!result?.capture_ref) return;
   state.live = { ref: result.capture_ref, sha: result.capture_sha256, previewUrl };
@@ -110,8 +110,7 @@ function render(data) {
   el.json.textContent = JSON.stringify(r, null, 2);
 }
 
-// Phone photos are often 4-12 MB, above the service's ID photo limit (2 MB, like a real BVN/NIN photo) and far
-// more detail than the 112 px face crop needs. Shrink in the browser, keeping EXIF rotation, before upload.
+// Resize large phone photos before upload, preserving EXIF orientation.
 async function shrinkImage(file, maxSide, maxBytes) {
   let bmp;
   try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { return file; }

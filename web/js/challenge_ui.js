@@ -26,6 +26,7 @@ export function renderChallengePills() {
     const st = liveness.stepState?.[i];
     if (liveness.phase === "DONE" || st === "accepted" || st === "local") { cls += " done"; prefix = "✓ "; }
     else if (st === "uploading") { cls += " done"; prefix = "… "; }
+    else if (st === "retry" && !(liveness.phase === "CHALLENGE" && i === liveness.stepIdx)) { cls += " paused"; prefix = "↻ "; }
     else if (liveness.phase === "CHALLENGE" && i === liveness.stepIdx) {
       cls += liveness.pausedReason ? " paused" : " active";
       if (liveness.pausedReason) prefix = "⏸ ";
@@ -67,7 +68,7 @@ export function setChallengePaused(reason) {
     liveness.stepHoldStreak = 0;
     liveness.stepHoldStartMs = null;
     liveness.stepTargetFrames = 0;
-    liveness.stepFrames = []; liveness.stepStartedAt = performance.now(); liveness.awaitReturn = false;
+    liveness.stepFrames = []; liveness.stepStartedAt = performance.now(); liveness.awaitReturn = false; liveness.returnFrames = 0;
     liveness.stepTrace = []; liveness.stepBase = null; liveness.stepBaseQ = null;
     liveness.stepSawNeutral = false; liveness.stepMoved = false;
     if (liveness.stepPulsePhase === 1) liveness.stepPulsePhase = 0;
@@ -98,11 +99,11 @@ function showVerdict(res, previewUrl) {
 }
 
 export async function beginLivenessSession(ensureCameraFn, hasTrackerFn) {
-  // Ignore a second click only while a request is in flight; any other state restarts cleanly.
+  // Ignore duplicate starts while a request is in progress.
   if (liveness && (liveness.phase === "PASSIVE_CHECK" || liveness.phase === "VERIFYING")) return;
   dom.verdictBox.hidden = true;
   if (!appState.running) { await ensureCameraFn(); if (!appState.running) return; }
-  if (!hasTrackerFn()) { setStatus("FaceLandmarker is still loading."); return; }
+  if (!(await hasTrackerFn())) { setStatus("FaceLandmarker could not load. Please refresh and try again."); return; }
   resetLiveness();
   resetPoseSmoothing();
   clearPadBar();
@@ -141,8 +142,7 @@ export async function runInternalPassiveGate() {
     liveness.neutralBlob = blob;
     liveness.neutralSha = await neutralHash(blob);
     if (result.status === "RECAPTURE") {
-      // The server rejected the frame (position, quality, occlusion). Say why, pause briefly so the user can
-      // adjust, and stop after a few tries instead of looping silently.
+      // Allow a short adjustment period, then retry up to three times.
       URL.revokeObjectURL(previewUrl);
       liveness.recaptures = (liveness.recaptures || 0) + 1;
       if (liveness.recaptures >= 4) { showVerdict(result, null); return; }
@@ -179,19 +179,26 @@ export async function runInternalPassiveGate() {
   } catch (e) { if (liveness !== attempt) return; say("Liveness check error: " + e.message, false); resetLiveness("Liveness check error."); }
 }
 
-// ---- streamed steps ------------------------------------------------------------------------------
-// Each challenge is uploaded the moment it is done and measured by the server while the user does the next one,
-// so the wait after the last move is one small upload, not every frame of every challenge.
-function startStep(idx) {
+// Stream each completed challenge while the user performs the next one.
+function startStep(idx, retryBanner = null) {
   Object.assign(liveness, {
     phase: "CHALLENGE", stepIdx: idx, stepStartedAt: performance.now(), stepTrace: [], stepFrames: [],
-    awaitReturn: false, stepPulsePhase: 0, stepHoldStreak: 0, stepHoldStartMs: null, stepTargetFrames: 0,
-    stepSawNeutral: false, stepMoved: false, stepBase: null, stepBaseQ: null,
+    awaitReturn: false, returnFrames: 0, stepPulsePhase: 0, stepHoldStreak: 0, stepHoldStartMs: null,
+    stepTargetFrames: 0, stepSawNeutral: false, stepMoved: false, stepBase: null, stepBaseQ: null,
   });
+  if (retryBanner) {
+    liveness.stepState[idx] = null;
+    say(retryBanner, false);
+    setStatus(retryBanner);
+  }
   renderChallengePills();
 }
 
-const nextStep = () => liveness.challenges.findIndex((_, i) => !liveness.stepState[i] || liveness.stepState[i] === "retry");
+function nextStep() {
+  const fresh = liveness.challenges.findIndex((_, i) => !liveness.stepState[i]);
+  if (fresh >= 0) return fresh;
+  return liveness.challenges.findIndex((_, i) => liveness.stepState[i] === "retry");
+}
 
 export function completeStep(idx, group) {
   const attempt = liveness;
@@ -205,10 +212,14 @@ export function completeStep(idx, group) {
       else { attempt.stepState[idx] = "failed"; attempt.stepFailure = res; }
       renderChallengePills();
     })
-    .catch(() => { if (liveness === attempt) attempt.stepState[idx] = "local"; });  // network: send it in the final
+    .catch(() => { if (liveness === attempt) attempt.stepState[idx] = "local"; });  // Include failed uploads in the final request.
   const next = nextStep();
-  if (next >= 0) startStep(next);
-  else submitLivenessEvidence();
+  if (next >= 0) {
+    const isRetry = attempt.stepState[next] === "retry";
+    startStep(next, isRetry ? (attempt.retryMessage || "Let's try that step once more.") : null);
+  } else {
+    submitLivenessEvidence();
+  }
 }
 
 export async function submitLivenessEvidence() {
@@ -222,10 +233,9 @@ export async function submitLivenessEvidence() {
   if (attempt.stepFailure) { showVerdict(attempt.stepFailure, null); return; }
   const redo = nextStep();
   if (redo >= 0) {
-    // The server could not confirm a step: do just that one again.
+    // Retry only the step the server did not confirm.
     attempt.submitting = false;
-    say(attempt.retryMessage || "Let's try that one again.", false);
-    startStep(redo);
+    startStep(redo, attempt.retryMessage || "Let's try that step once more.");
     return;
   }
   if (timerId) { clearInterval(timerId); timerId = null; }

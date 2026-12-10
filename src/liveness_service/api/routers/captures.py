@@ -1,14 +1,4 @@
-"""Central liveness endpoint (spec v1.1 section 7): every liveness call from mobile and web comes through here.
-
-POST /v1/liveness/captures, multipart: metadata (JSON), neutral_frame, optional step_frames.
-  challenge_id null  -> passive check; STEP_UP_REQUIRED returns the challenge session to answer
-  challenge_id set   -> answer to that challenge: challenge_nonce, challenge_evidence.groups (frame timestamps
-                        per challenge) and step_frames (every frame of every group, in order), same neutral_frame
-  + step_index       -> streamed step: one challenge's frames sent as soon as it is done (neutral_frame optional;
-                        frame_sha256[0] is still the neutral hash). Answers STEP_ACCEPTED or STEP_RETRY in a few
-                        hundred ms; the final package then sends an empty group for each accepted step.
-Disabled unless ENABLE_LOCAL_CAPTURE_API=true until session-token auth is in place.
-"""
+"""Mobile and web liveness capture endpoint."""
 from __future__ import annotations
 
 from typing import Optional
@@ -66,7 +56,7 @@ async def process_capture(
 
 @router.get("/challenges")
 def list_challenges() -> dict:
-    """Catalogue of challenge types, for client-side instructions and icons."""
+    """List challenge types for client instructions."""
     from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
 
     return {"challenges": list(CHALLENGE_CATALOG.values())}
