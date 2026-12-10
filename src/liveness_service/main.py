@@ -1,6 +1,7 @@
 """Application factory. Run with: liveness serve   (or uvicorn liveness_service.main:app)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
 from contextlib import asynccontextmanager
@@ -36,7 +37,7 @@ def _check_registered_settings(settings: Settings) -> None:
         raise RuntimeError("Registered liveness requires a persistent result signing key")
     if settings.BACKEND_SESSION_JWKS_PATH and not settings.BACKEND_SESSION_JWKS_PATH.is_file():
         raise RuntimeError("Configured Backend JWKS file is unavailable")
-    allowed_schemes = {"http", "https"} if settings.ENVIRONMENT == "development" else {"https"}
+    allowed_schemes = {"http", "https"} if settings.ENVIRONMENT in {"dev", "development"} else {"https"}
     for url in (settings.LIVENESS_CALLBACK_URL, settings.BACKEND_SESSION_JWKS_URL):
         if url and (urlsplit(url).scheme not in allowed_schemes or not urlsplit(url).hostname):
             raise RuntimeError("Invalid liveness callback or Backend JWKS URL")

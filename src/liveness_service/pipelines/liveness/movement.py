@@ -8,6 +8,7 @@ import math
 from typing import Any, Dict, Sequence
 
 from liveness_service.pipelines.frame_assessment.head_pose import challenge_pose, estimate_pose_with_quaternion
+from liveness_service.pipelines.liveness.catalog import HEAD_TURN_CHALLENGES
 
 LEFT_EYE = (33, 160, 158, 133, 153, 144)
 RIGHT_EYE = (362, 385, 387, 263, 373, 380)
@@ -18,7 +19,7 @@ class MovementUnavailable(ValueError):
     """The assessment lacks a measurement required for this challenge."""
 
 
-def measure_movement(assessment: Dict[str, Any]) -> Dict[str, Any]:
+def measure_movement(assessment: Dict[str, Any], require_expressions: bool = True) -> Dict[str, Any]:
     """One sample for the capture-trace state machine.
 
     Pose follows challenge_pose: a turn to the user's own left reads negative, looking up reads positive.
@@ -29,7 +30,7 @@ def measure_movement(assessment: Dict[str, Any]) -> Dict[str, Any]:
     landmarks = assessment.get("landmarks") or {}
     shapes = landmarks.get("blendshapes") or {}
     points = landmarks.get("points") or []
-    if any(k not in shapes for k in REQUIRED_BLENDSHAPES):
+    if require_expressions and any(k not in shapes for k in REQUIRED_BLENDSHAPES):
         raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
 
     pose_q = assessment.get("pose_q")
@@ -52,6 +53,12 @@ def measure_movement(assessment: Dict[str, Any]) -> Dict[str, Any]:
     }
     if pose_q is not None:
         sample["pose_q"] = pose_q
+    if all(key in shapes for key in REQUIRED_BLENDSHAPES):
+        sample.update(
+            smile=(float(shapes["mouthSmileLeft"]) + float(shapes["mouthSmileRight"])) / 2,
+            blink=(float(shapes["eyeBlinkLeft"]) + float(shapes["eyeBlinkRight"])) / 2,
+            jaw_open=float(shapes["jawOpen"]),
+        )
     if len(points) >= 468:
         sample.update(_geometry(points, img["width"], img["height"]))
     return sample

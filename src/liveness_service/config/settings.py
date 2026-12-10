@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
 
     APP_NAME: str = "Liveness Check Service"
-    ENVIRONMENT: str = Field(default="dev", pattern="^(dev|staging|prod)$")
+    ENVIRONMENT: str = Field(default="dev", pattern="^(dev|development|staging|prod)$")
     LOG_LEVEL: str = "INFO"
     LOG_JSON: bool = False
 
@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     # Uploads
     ENABLE_LOCAL_CAPTURE_API: bool = False
     ENABLE_DEMO_ENDPOINTS: bool = False  # Enables /api/demo/* routes.
+    ENABLE_REGISTERED_LIVENESS: bool = False
     MAX_IMAGE_BYTES: int = Field(default=10 * 1024 * 1024, gt=0)
 
     # Face match

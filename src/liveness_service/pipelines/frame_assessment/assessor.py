@@ -41,6 +41,7 @@ class FrameAssessor:
         self.detector = detector
         self.landmarker = landmarker
         self.positioning = positioning
+        self.head_turn_positioning = replace(positioning, center_tolerance=HEAD_TURN_CENTER_TOLERANCE)
         self.quality = quality
         self.lock = Lock()
 

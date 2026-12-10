@@ -12,7 +12,7 @@ import numpy as np
 
 from liveness_service.core.image import decode_camera_frame
 from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose, estimate_pose_with_quaternion
-from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
+from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG, HEAD_TURN_CHALLENGES
 from liveness_service.pipelines.liveness.movement import MovementUnavailable, measure_movement
 from liveness_service.pipelines.liveness.state_machine import DEFAULT_VERIFIER, CaptureTraceVerifier
 
@@ -68,13 +68,15 @@ class AssessorMeasurer:
     def __init__(self, frame_assessor):
         self.frame_assessor = frame_assessor
 
-    def measure(self, image) -> FrameReading:
-        a = self.frame_assessor.analyze(image)
+    def measure(self, image, *, head_turn: bool = False) -> FrameReading:
+        a = self.frame_assessor.analyze(image, head_turn=head_turn)
         if a["status"] != "OK":
             reason = a.get("reason_code") or "LANDMARKS_UNAVAILABLE"
             return FrameReading("SKIP" if reason in SKIPPABLE else "FAIL", reason)
         try:
-            return FrameReading("OK", sample=measure_movement(a), box=a["face"]["box"])
+            return FrameReading(
+                "OK", sample=measure_movement(a, require_expressions=not head_turn), box=a["face"]["box"],
+            )
         except MovementUnavailable:
             return FrameReading("SKIP", "LANDMARKS_UNAVAILABLE")
 
@@ -85,7 +87,7 @@ class LandmarkerMeasurer:
     def __init__(self, landmarker):
         self.landmarker = landmarker
 
-    def measure(self, image) -> FrameReading:
+    def measure(self, image, *, head_turn: bool = False) -> FrameReading:
         rgb = np.asarray(image, dtype=np.uint8)
         res = self.landmarker.extract(rgb)
         n = len(res.face_landmarks)
@@ -93,7 +95,7 @@ class LandmarkerMeasurer:
             return FrameReading("SKIP", "NO_FACE")
         if n > 1:
             return FrameReading("FAIL", "MULTIPLE_FACES")
-        if not res.face_blendshapes:
+        if not res.face_blendshapes and not head_turn:
             return FrameReading("SKIP", "LANDMARKS_UNAVAILABLE")
         h, w = rgb.shape[:2]
         pose, pose_q = None, None
@@ -114,7 +116,9 @@ class LandmarkerMeasurer:
         assessment = {"head_pose": pose, "pose_q": pose_q, "face_count": 1, "image": {"width": w, "height": h},
                       "landmarks": {"blendshapes": {c.category_name: float(c.score) for c in res.face_blendshapes[0]}}}
         try:
-            return FrameReading("OK", sample=measure_movement(assessment), box=box)
+            return FrameReading(
+                "OK", sample=measure_movement(assessment, require_expressions=not head_turn), box=box,
+            )
         except MovementUnavailable:
             return FrameReading("SKIP", "LANDMARKS_UNAVAILABLE")
 
@@ -203,7 +207,7 @@ class ServerEvidenceBuilder:
         ok, reason, details = False, "INSUFFICIENT_TRACE", {}
         for t_ms, data in group:
             read += 1
-            r = measurer.measure(self._decode(data))
+            r = measurer.measure(self._decode(data), head_turn=code in HEAD_TURN_CHALLENGES)
             if r.status == "FAIL":
                 raise ChallengeEvidenceError("INVALID_FACE_COUNT" if r.reason == "MULTIPLE_FACES"
                                              else "CHALLENGE_FRAME_UNSUITABLE", "Keep only your face in view",
@@ -223,6 +227,7 @@ class ServerEvidenceBuilder:
         diag = {"step_index": idx, "code": code, "reason": reason, "frames": len(group), "frames_read": read,
                 "skipped": skipped, "threshold": spec["threshold"], "direction": spec["direction"], **details}
         if read and skipped / read > self.max_skipped_ratio and not ok:
+            logger.debug("challenge frames unusable: %s", diag)
             raise ChallengeEvidenceError("CHALLENGE_FRAMES_UNUSABLE", "Keep your face clearly in view", diag)
         if not candidates:
             raise ChallengeEvidenceError("INSUFFICIENT_TRACE", "Keep your face clearly in view", diag)

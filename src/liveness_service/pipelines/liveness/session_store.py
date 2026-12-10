@@ -70,11 +70,12 @@ class InMemorySessionStore:
     and is what runs with more than one worker or replica."""
 
     def __init__(self, num_challenges: int = 3, session_ttl_sec: int = 600, max_attempts: int = 3,
-                 retain_sec: int = 3600):
+                 retain_sec: int = 3600, deadline: Optional[float] = None):
         self.num_challenges = max(1, min(num_challenges, len(CHALLENGE_CATALOG)))
         self.session_ttl_sec = session_ttl_sec
         self.max_attempts = max_attempts
         self.retain_sec = retain_sec  # how long a finished or expired session stays readable after expiry
+        self.deadline = deadline
         self._reported: set = set()
         self._lock = threading.RLock()
         self._rng = secrets.SystemRandom()
