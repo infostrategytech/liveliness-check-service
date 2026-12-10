@@ -1,4 +1,4 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from threading import Lock
 
 import numpy as np
@@ -12,6 +12,8 @@ from liveness_service.pipelines.frame_assessment.positioning import (
     positioning_metrics,
 )
 from liveness_service.pipelines.quality.assessor import assess_quality
+
+HEAD_TURN_CENTER_TOLERANCE = 0.22
 
 INSTRUCTIONS = {
     'NO_FACE': 'Position your face in the camera.',
@@ -53,7 +55,7 @@ class FrameAssessor:
             finally:
                 self.landmarker.close()
 
-    def analyze(self, image):
+    def analyze(self, image, *, head_turn: bool = False):
         rgb = np.asarray(image, dtype=np.uint8)
         result = {'status': 'RECAPTURE', 'reason_code': None, 'instruction': None,
                   'image': {'width': image.width, 'height': image.height},
@@ -73,9 +75,10 @@ class FrameAssessor:
                 return fail('MULTIPLE_FACES')
             face = faces[0]
             result['face'] = asdict(face)
-            position = assess_position(face.box, image.width, image.height, self.positioning)
+            config = self.head_turn_positioning if head_turn else self.positioning
+            position = assess_position(face.box, image.width, image.height, config)
             result['positioning'] = {'suitable': position == 'OK', 'reason_code': position,
-                                     **positioning_metrics(face.box, image.width, image.height, self.positioning)}
+                                     **positioning_metrics(face.box, image.width, image.height, config)}
             if position != 'OK':
                 return fail(position)
             result['quality'] = assess_quality(image, face.box, self.quality)

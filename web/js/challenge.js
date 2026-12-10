@@ -416,3 +416,39 @@ export function advanceLiveness(metrics, nFaces, quality) {
     completeStep(liveness.stepIdx, group.map(f => ({ t_ms: f.t_ms - t0, blob: f.blob })));
   }
 }
+
+function restartServerTurn(attempt, message) {
+  headTurnStates.delete(attempt);
+  dom.challengeProgress.style.width = "0%";
+  dom.challengeHint.textContent = message;
+  say(message, false);
+}
+
+function completeServerTurn(attempt, ch, state) {
+  if ((state.frames.length - state.trace.length) / state.frames.length > 0.3) {
+    restartServerTurn(attempt, "Too many frames were unclear. Look straight ahead to restart this turn.");
+    return;
+  }
+
+  attempt.completedSteps.push({ code: ch.code, trace: state.trace });
+  const t0 = state.frames[0].t_ms;
+  attempt.frameGroups.push(state.frames.map(frame => ({ ...frame, t_ms: frame.t_ms - t0 })));
+  attempt.stepIdx++;
+  headTurnStates.delete(attempt);
+
+  if (attempt.stepIdx >= attempt.challenges.length) {
+    submitLivenessEvidence();
+    return;
+  }
+
+  Object.assign(attempt, {
+    stepStartedAt: performance.now(),
+    stepTrace: [],
+    stepFrames: [],
+    awaitReturn: false,
+    stepPulsePhase: 0,
+    stepHoldStreak: 0,
+    stepSawNeutral: false,
+  });
+  renderChallengePills();
+}

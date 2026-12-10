@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
 
     APP_NAME: str = "Liveness Check Service"
-    ENVIRONMENT: str = Field(default="development", pattern="^(development|staging|production)$")
+    ENVIRONMENT: str = Field(default="dev", pattern="^(dev|staging|prod)$")
     LOG_LEVEL: str = "INFO"
     LOG_JSON: bool = False
 
@@ -127,7 +127,7 @@ class Settings(BaseSettings):
 
     @property
     def is_production(self) -> bool:
-        return self.ENVIRONMENT == "production"
+        return self.ENVIRONMENT == "prod"
 
     @property
     def onnx_providers(self) -> list[str]:

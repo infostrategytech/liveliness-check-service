@@ -5,6 +5,8 @@ import logging
 from threading import RLock
 from typing import Any, Callable, Dict, Optional
 
+from redis import Redis
+
 from liveness_service.config.settings import Settings
 from liveness_service.core.exceptions import ModelUnavailableError
 from liveness_service.inference.face_detector import FaceDetector

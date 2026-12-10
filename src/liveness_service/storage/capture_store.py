@@ -49,7 +49,15 @@ class LocalCaptureStore:
 
     def put(self, key: str, data: bytes) -> str:
         blob = self._fernet.encrypt(data) if self._fernet else data
-        self._path(key).write_bytes(blob)
+        path = self._path(key)
+        with tempfile.NamedTemporaryFile(dir=self._root, delete=False) as output:
+            temporary_path = Path(output.name)
+            try:
+                output.write(blob)
+                output.close()
+                replace(temporary_path, path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
         return _REF_PREFIX + key
 
     def _ref_path(self, capture_ref: str) -> Path:
