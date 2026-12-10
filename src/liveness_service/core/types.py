@@ -17,11 +17,11 @@ class FaceBox:
 @dataclass
 class QualityConfig:
 
-    min_face_px: int = 80
-    min_sharpness: float = 45.0
-    min_face_brightness: float = 50.0
-    max_face_brightness: float = 235.0
-    max_backlight_diff: float = 70.0
+    min_face_px: int = 64
+    min_sharpness: float = 20.0
+    min_face_brightness: float = 30.0
+    max_face_brightness: float = 242.0
+    max_backlight_diff: float = 85.0
     backlight_face_ceiling: float = 105.0
 
 
@@ -53,6 +53,8 @@ class ChallengeSession:
     last_reason_code: Optional[str] = None
     kyc_session_id: Optional[str] = None  # set when the passive stage opens the session
     capture_sha256: Optional[str] = None  # neutral frame the session was issued for
+    steps: Dict[int, Any] = field(default_factory=dict)  # challenge steps already measured (streamed uploads)
+    step_failures: int = 0
 
 
 def parse_face_box(raw: Optional[Dict[str, Any]]) -> Optional[FaceBox]:

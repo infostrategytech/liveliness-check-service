@@ -51,3 +51,33 @@ test("laplacian variance matches laplacian_variance", () => {
 test("luma matches rgb_to_luma", () => {
   for (const c of cases.luma) assert.ok(Math.abs(rules.luma(...c.rgb) - c.expected) < 1e-9);
 });
+
+test("head pose matches estimate_pose and challenge_pose, in either matrix layout", () => {
+  for (const c of cases.pose) {
+    const row = c.matrix_row_major;
+    const col = [0, 1, 2, 3].flatMap(cc => [0, 1, 2, 3].map(r => row[r * 4 + cc]));
+    for (const data of [row, col]) {
+      const raw = rules.estimatePose(data), ch = rules.challengePose(data);
+      for (const k of ["yaw", "pitch", "roll"]) {
+        assert.ok(Math.abs(raw[k] - c.raw[k]) < 0.011, `raw ${k}: ${raw[k]} vs ${c.raw[k]}`);
+        assert.ok(Math.abs(ch[k] - c.challenge[k]) < 0.011, `challenge ${k}: ${ch[k]} vs ${c.challenge[k]}`);
+      }
+    }
+  }
+});
+
+test("3D landmark head pose and SO(3) relative pose match Python", () => {
+  for (const c of cases.landmark_pose) {
+    const lms = Array.from({ length: c.max_id }, () => ({ x: 0, y: 0, z: 0 }));
+    for (const [idx, x, y, z] of c.sparse_landmarks) lms[idx] = { x, y, z };
+    const [w, h] = c.frame;
+    const raw = rules.estimatePoseFromLandmarks(lms, w, h);
+    const ch = rules.challengePoseFromLandmarks(lms, w, h);
+    const rel = rules.relativeChallengePose(c.q_base, raw.q);
+    for (const k of ["yaw", "pitch", "roll"]) {
+      assert.ok(Math.abs(raw[k] - c.raw[k]) < 0.015, `lm raw ${k}: ${raw[k]} vs ${c.raw[k]}`);
+      assert.ok(Math.abs(ch[k] - c.challenge[k]) < 0.015, `lm challenge ${k}: ${ch[k]} vs ${c.challenge[k]}`);
+      assert.ok(Math.abs(rel[k] - c.relative[k]) < 0.015, `lm relative ${k}: ${rel[k]} vs ${c.relative[k]}`);
+    }
+  }
+});

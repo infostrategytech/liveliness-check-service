@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 from statistics import median
 from typing import Any, Dict, List, Mapping, Sequence, Tuple
 
-from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG, HEAD_TURN_CHALLENGES
+from liveness_service.pipelines.frame_assessment.head_pose import average_quaternions, relative_challenge_pose
+from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
 
 POSE_METRICS = ("yaw", "pitch")
 TraceResult = Tuple[bool, str, Dict[str, Any]]
@@ -22,9 +23,11 @@ class TraceRules:
     neutral_samples: int = 3
     min_neutral_span_ms: float = 150.0
     max_gap_ms: float = 500.0
-    head_turn_max_gap_ms: float = 1000.0
-    max_pose_baseline_deg: float = 20.0
-    max_pose_baseline_spread_deg: float = 5.0
+    # Resting angle allowance: phones held low or high monitor webcams can legitimately pitch 25-35 deg;
+    # challenges are judged relative to the user's resting 3D orientation (SO(3)).
+    max_pose_baseline_deg: float = 30.0
+    max_pitch_baseline_deg: float = 40.0
+    max_pose_baseline_spread_deg: float = 8.5
     default_hold_ms: float = 300.0
     hold_ms: Mapping[str, float] = field(default_factory=lambda: {"BLINK": 0.0, "OPEN_MOUTH": 160.0})
     min_target_frames: Mapping[str, int] = field(default_factory=lambda: {"BLINK": 1})
@@ -83,9 +86,22 @@ class CaptureTraceVerifier:
             return False, "NEUTRAL_NOT_STABLE", details
         is_pose = metric in POSE_METRICS
         if is_pose:
-            if abs(baseline) > r.max_pose_baseline_deg or max(head) - min(head) > r.max_pose_baseline_spread_deg:
+            base_limit = r.max_pitch_baseline_deg if metric == "pitch" else r.max_pose_baseline_deg
+            if abs(baseline) > base_limit:
                 return False, "NEUTRAL_NOT_STABLE", details
-            values = [v - baseline for v in values]
+            quats = [s.get("pose_q") for s in trace]
+            if all(isinstance(q, (list, tuple)) and len(q) == 4 for q in quats):
+                try:
+                    q_base = average_quaternions(quats[:n])
+                    values = [relative_challenge_pose(q_base, q)[metric] for q in quats]
+                except (TypeError, ValueError):
+                    return False, "NEUTRAL_NOT_STABLE", details
+                if max(values[:n]) - min(values[:n]) > r.max_pose_baseline_spread_deg:
+                    return False, "NEUTRAL_NOT_STABLE", details
+            else:
+                if max(head) - min(head) > r.max_pose_baseline_spread_deg:
+                    return False, "NEUTRAL_NOT_STABLE", details
+                values = [v - baseline for v in values]
         elif max(head) > spec["neutral_max"]:
             return False, "NEUTRAL_NOT_STABLE", details
 

@@ -1,6 +1,4 @@
-// Face guide drawn over the camera: a dimmed frame with a clear oval window, an oval that changes colour with the
-// guidance (green = good, amber = adjust, red = problem), a progress ring for capture and challenges, and arrows
-// for head-movement challenges. Colours fade smoothly between states.
+// Draw the face oval, progress ring, and challenge arrows over the camera.
 
 const TONES = {
   idle: [255, 255, 255],
@@ -15,13 +13,12 @@ let shownProgress = 0;
 const mix = (a, b, t) => a + (b - a) * t;
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 
-/** Oval geometry, shared with anything that needs to know where the guide is (canvas pixels). */
+/** Return the guide oval dimensions in canvas pixels. */
 export function ovalGeometry(w, h) {
   const s = Math.min(w, h);
-  // 58% of the short side wide, 1.3x taller than wide: a face filling it sits around 45% of the short side,
-  // the middle of the size range the server accepts.
-  const rx = s * 0.29, ry = rx * 1.3;
-  return { cx: w / 2, cy: h / 2, rx, ry: Math.min(ry, h * 0.46), s };
+  // Keep the oval within the server's accepted face-size range.
+  const rx = s * 0.33, ry = rx * 1.32;
+  return { cx: w / 2, cy: h / 2, rx, ry: Math.min(ry, h * 0.45), s };
 }
 
 /**
@@ -37,7 +34,6 @@ export function drawGuide(ctx, w, h, guide, mirrored = true, now = performance.n
   const line = Math.max(3, s * 0.011);
   ctx.clearRect(0, 0, w, h);
 
-  // Dim everything outside the oval so the eye goes to the window.
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, w, h);
@@ -46,7 +42,6 @@ export function drawGuide(ctx, w, h, guide, mirrored = true, now = performance.n
   ctx.fill("evenodd");
   ctx.restore();
 
-  // Oval outline with a soft glow; it breathes gently when everything is right.
   const breathe = guide.tone === "ok" ? 0.5 + 0.5 * Math.sin(now / 420) : 0;
   ctx.save();
   ctx.beginPath();
@@ -58,7 +53,6 @@ export function drawGuide(ctx, w, h, guide, mirrored = true, now = performance.n
   ctx.stroke();
   ctx.restore();
 
-  // Progress ring just outside the oval: neutral capture, then each challenge. A rotating arc while busy.
   const gap = line * 3, prx = rx + gap, pry = ry + gap, start = -Math.PI / 2;
   ctx.save();
   ctx.lineCap = "round";
@@ -86,8 +80,7 @@ export function drawGuide(ctx, w, h, guide, mirrored = true, now = performance.n
   if (guide.arrow) drawArrows(ctx, guide.arrow, { cx, cy, rx, ry, s, line }, mirrored, now);
 }
 
-// Chevrons outside the oval pointing where to move. The canvas is mirrored on screen (selfie view), so a
-// chevron meant for the screen's left side is drawn on the canvas's right side.
+// Draw mirrored direction cues outside the oval.
 function drawArrows(ctx, dir, g, mirrored, now) {
   const bob = Math.sin(now / 180) * g.s * 0.012;
   const size = g.s * 0.05;
@@ -103,11 +96,9 @@ function drawArrows(ctx, dir, g, mirrored, now) {
     ctx.globalAlpha = k ? 0.55 : 1;
     ctx.beginPath();
     if (dir === "up") {
-      // Above the oval, kept inside the frame.
       const y = Math.max(size * 0.8 + (1 - k) * size * 0.9, g.cy - g.ry - g.s * 0.05 - off - Math.abs(bob));
       ctx.moveTo(g.cx - size, y + size * 0.6); ctx.lineTo(g.cx, y - size * 0.3); ctx.lineTo(g.cx + size, y + size * 0.6);
     } else {
-      // "left"/"right" are the user's own left and right, which is the same side of a mirrored selfie view.
       const screenLeft = dir === "left";
       const canvasRight = mirrored ? screenLeft : !screenLeft;
       const sign = canvasRight ? 1 : -1;

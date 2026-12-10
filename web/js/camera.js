@@ -1,5 +1,4 @@
-// Camera access that works across laptops, USB and virtual webcams, Android and iOS.
-// Tries a ladder of constraints, explains failures in plain words, and lets the user pick a camera.
+// Camera setup with fallback constraints and device selection.
 import { dom, setStatus } from "./state.js";
 
 const STORE_KEY = "liveness.cameraId";
@@ -23,7 +22,7 @@ export function cameraErrorMessage(e) {
   }
 }
 
-/** Open a camera stream. deviceId "" means the front/user camera. Returns a MediaStream or throws. */
+/** Open a stream from the selected camera, or the front camera by default. */
 export async function openCamera(deviceId = savedCameraId()) {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error(cameraErrorMessage(null));
   let lastErr = null;
@@ -42,7 +41,7 @@ export async function openCamera(deviceId = savedCameraId()) {
   catch (e) { throw new Error(cameraErrorMessage(e || lastErr)); }
 }
 
-/** Attach a stream and wait until real frames with a size are flowing (iOS reports 0x0 until then). */
+/** Attach the stream and wait for video dimensions before playback. */
 export async function attachStream(video, stream) {
   video.setAttribute("playsinline", ""); video.muted = true; video.autoplay = true;
   video.srcObject = stream;
@@ -56,7 +55,7 @@ export async function attachStream(video, stream) {
   setStatus(`Camera: ${s.width || video.videoWidth}x${s.height || video.videoHeight}` + (s.frameRate ? ` @ ${Math.round(s.frameRate)} fps` : ""));
 }
 
-/** Fill the camera picker once permission is granted (labels are empty before that). */
+/** Populate the camera picker after permission is granted. */
 export async function populateCameraPicker(stream) {
   const sel = dom.cameraSelect;
   if (!sel || !navigator.mediaDevices?.enumerateDevices) return;

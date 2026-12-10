@@ -31,6 +31,9 @@ htmlcov/
 models/*.tflite
 models/*.task
 models/*.onnx
+models/*.zip
+models/*.pt
+models/*.mlpackage
 
 # Local MLOps training, notebooks, artifacts, and working docs
 notebooks/

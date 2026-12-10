@@ -63,17 +63,22 @@ export async function pollLivePad(source, box, now = performance.now()) {
   padState.busy = true;
   padState.lastPollAt = now;
   try {
-    padCanvas.width = source.videoWidth || source.naturalWidth;
-    padCanvas.height = source.videoHeight || source.naturalHeight;
-    padCanvas.getContext("2d").drawImage(source, 0, 0);
-    const blob = await toBlob(padCanvas, 0.80);
+    // Crop around the face and cap the upload dimensions to reduce request size.
+    const W = source.videoWidth || source.naturalWidth, H = source.videoHeight || source.naturalHeight;
+    const side = Math.max(box.width, box.height) * 4.2, cx = box.originX + box.width / 2, cy = box.originY + box.height / 2;
+    const x0 = Math.max(0, cx - side / 2), y0 = Math.max(0, cy - side / 2);
+    const cw = Math.min(W, cx + side / 2) - x0, chh = Math.min(H, cy + side / 2) - y0;
+    const k = Math.min(1, 640 / Math.max(cw, chh));
+    padCanvas.width = Math.round(cw * k); padCanvas.height = Math.round(chh * k);
+    padCanvas.getContext("2d").drawImage(source, x0, y0, cw, chh, 0, 0, padCanvas.width, padCanvas.height);
+    const blob = await toBlob(padCanvas, 0.85);
     if (!blob) return;
     const form = new FormData();
     form.append("image", blob, "pad.jpg");
-    form.append("face_x", String(box.originX));
-    form.append("face_y", String(box.originY));
-    form.append("face_width", String(box.width));
-    form.append("face_height", String(box.height));
+    form.append("face_x", String((box.originX - x0) * k));
+    form.append("face_y", String((box.originY - y0) * k));
+    form.append("face_width", String(box.width * k));
+    form.append("face_height", String(box.height * k));
     const resp = await fetch("/api/pad-frame", { method: "POST", body: form });
     if (resp.ok) applyPadResult(await resp.json());
   } catch { /* The next poll retries after a transient request failure. */ }

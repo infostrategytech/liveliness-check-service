@@ -11,16 +11,32 @@ from liveness_service.core.image import rgb_to_luma
 from liveness_service.core.types import FaceBox, QualityConfig, QualityReport
 
 
-def laplacian_sharpness(crop_112: Image.Image) -> float:
-    gray = rgb_to_luma(np.asarray(crop_112, dtype=np.float32))
-    lap = (
-        gray[:-2, 1:-1]
-        + gray[2:, 1:-1]
-        + gray[1:-1, :-2]
-        + gray[1:-1, 2:]
-        - 4.0 * gray[1:-1, 1:-1]
-    )
+def laplacian_variance(gray: np.ndarray) -> float:
+    """Variance of the 4-neighbour Laplacian over the interior. JS twin: web/js/rules.js laplacianVariance."""
+    gray = np.asarray(gray, dtype=np.float64)
+    lap = gray[:-2, 1:-1] + gray[2:, 1:-1] + gray[1:-1, :-2] + gray[1:-1, 2:] - 4.0 * gray[1:-1, 1:-1]
     return float(np.var(lap))
+
+
+def laplacian_sharpness(crop_112: Image.Image) -> float:
+    return laplacian_variance(rgb_to_luma(np.asarray(crop_112, dtype=np.float32)))
+
+
+def quality_flags(face_min_side: float, sharpness: float, face_brightness: float, bg_brightness: float,
+                  cfg: QualityConfig = QualityConfig()) -> List[str]:
+    """Decision rule on the measured values. JS twin: web/js/rules.js qualityFlags."""
+    flags: List[str] = []
+    if face_min_side < cfg.min_face_px:
+        flags.append("FACE_TOO_SMALL")
+    if sharpness < cfg.min_sharpness:
+        flags.append("IMAGE_BLURRY")
+    if face_brightness < cfg.min_face_brightness:
+        flags.append("LOW_LIGHT")
+    elif face_brightness > cfg.max_face_brightness:
+        flags.append("OVEREXPOSED")
+    if bg_brightness - face_brightness > cfg.max_backlight_diff and face_brightness < cfg.backlight_face_ceiling:
+        flags.append("EXCESSIVE_BACKLIGHT")
+    return flags
 
 
 def assess_frame_quality(
@@ -50,17 +66,7 @@ def assess_frame_quality(
     backlight_diff = bg_brightness - face_brightness
     sharpness = laplacian_sharpness(crop_112)
 
-    flags: List[str] = []
-    if face_min_side < cfg.min_face_px:
-        flags.append("FACE_TOO_SMALL")
-    if sharpness < cfg.min_sharpness:
-        flags.append("IMAGE_BLURRY")
-    if face_brightness < cfg.min_face_brightness:
-        flags.append("LOW_LIGHT")
-    elif face_brightness > cfg.max_face_brightness:
-        flags.append("OVEREXPOSED")
-    if backlight_diff > cfg.max_backlight_diff and face_brightness < cfg.backlight_face_ceiling:
-        flags.append("EXCESSIVE_BACKLIGHT")
+    flags = quality_flags(face_min_side, sharpness, face_brightness, bg_brightness, cfg)
 
     return QualityReport(
         suitable=(len(flags) == 0),

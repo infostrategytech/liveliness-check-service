@@ -24,6 +24,7 @@ def test_settings(tmp_path: Path) -> Settings:
         ARTIFACTS_DIR=tmp_path / "artifacts",
         SERVICE_API_KEYS=SecretStr(f"old-key,{SERVICE_KEY}"),
         ENABLE_LOCAL_CAPTURE_API=True,
+        WARMUP_ON_STARTUP=False,
     )
 
 

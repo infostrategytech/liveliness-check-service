@@ -3,7 +3,8 @@ from threading import Lock
 
 import numpy as np
 
-from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose
+from liveness_service.core.types import QualityConfig
+from liveness_service.pipelines.frame_assessment.head_pose import estimate_pose, estimate_pose_from_landmarks
 from liveness_service.pipelines.frame_assessment.positioning import (
     DEFAULT_POSITIONING,
     PositioningConfig,
@@ -35,14 +36,12 @@ INSTRUCTIONS = {
 class FrameAssessor:
     """Server-side frame checks: one face, positioning, image quality, landmarks and head pose."""
 
-    def __init__(self, detector, landmarker, positioning: PositioningConfig = DEFAULT_POSITIONING):
+    def __init__(self, detector, landmarker, positioning: PositioningConfig = DEFAULT_POSITIONING,
+                 quality: QualityConfig = QualityConfig()):
         self.detector = detector
         self.landmarker = landmarker
         self.positioning = positioning
-        # The detector's box can shift as the head rotates while the full face stays visible.
-        self.head_turn_positioning = replace(
-            positioning, center_tolerance=max(positioning.center_tolerance, HEAD_TURN_CENTER_TOLERANCE)
-        )
+        self.quality = quality
         self.lock = Lock()
 
     @property
@@ -82,7 +81,7 @@ class FrameAssessor:
                                      **positioning_metrics(face.box, image.width, image.height, config)}
             if position != 'OK':
                 return fail(position)
-            result['quality'] = assess_quality(image, face.box)
+            result['quality'] = assess_quality(image, face.box, self.quality)
             if not result['quality']['suitable']:
                 flags = result['quality']['flags']
                 return fail(next(code for code in ('LOW_LIGHT', 'OVEREXPOSED', 'EXCESSIVE_BACKLIGHT', 'IMAGE_BLURRY', 'FACE_TOO_SMALL') if code in flags))
@@ -92,11 +91,17 @@ class FrameAssessor:
             points = landmarks.face_landmarks[0]
             result['landmarks'] = {'count': len(points), 'points': [dict(x=float(p.x), y=float(p.y), z=float(p.z)) for p in points],
                                    'blendshapes': {c.category_name: float(c.score) for c in landmarks.face_blendshapes[0]} if landmarks.face_blendshapes else {}}
-            if len(landmarks.facial_transformation_matrixes) != 1:
-                return fail('POSE_UNAVAILABLE')
+            pose = None
             try:
-                result['head_pose'] = estimate_pose(landmarks.facial_transformation_matrixes[0])
+                pose = estimate_pose_from_landmarks(points, image.width, image.height)
             except ValueError:
+                if len(landmarks.facial_transformation_matrixes) == 1:
+                    try:
+                        pose = estimate_pose(landmarks.facial_transformation_matrixes[0])
+                    except ValueError:
+                        pose = None
+            if pose is None:
                 return fail('POSE_UNAVAILABLE')
+            result['head_pose'] = pose
         result.update(status='OK', reason_code='OK', instruction='Frame assessment complete.')
         return result
