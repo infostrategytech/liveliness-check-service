@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import re
+import tempfile
+from os import replace
 from pathlib import Path
 from typing import Optional, Protocol
 
@@ -28,6 +30,7 @@ class CaptureIntegrityError(Exception):
 class CaptureStore(Protocol):
     def put(self, key: str, data: bytes) -> str: ...
     def get(self, capture_ref: str, expected_sha256: Optional[str] = None) -> bytes: ...
+    def delete(self, capture_ref: str) -> None: ...
 
 
 class LocalCaptureStore:
@@ -43,8 +46,21 @@ class LocalCaptureStore:
 
     def put(self, key: str, data: bytes) -> str:
         blob = self._fernet.encrypt(data) if self._fernet else data
-        self._path(key).write_bytes(blob)
+        path = self._path(key)
+        with tempfile.NamedTemporaryFile(dir=self._root, delete=False) as output:
+            temporary_path = Path(output.name)
+            try:
+                output.write(blob)
+                output.close()
+                replace(temporary_path, path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
         return _REF_PREFIX + key
+
+    def delete(self, capture_ref: str) -> None:
+        if not capture_ref.startswith(_REF_PREFIX):
+            raise CaptureNotFound("Unsupported capture_ref scheme")
+        self._path(capture_ref[len(_REF_PREFIX):]).unlink(missing_ok=True)
 
     def get(self, capture_ref: str, expected_sha256: Optional[str] = None) -> bytes:
         if not capture_ref.startswith(_REF_PREFIX):

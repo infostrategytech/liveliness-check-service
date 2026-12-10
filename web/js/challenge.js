@@ -1,6 +1,6 @@
 
 import { dom, say } from "./state.js";
-import { encodeFrame, postHeadTurnGuidance } from "./liveness_api.js";
+import { encodeFrame, postHeadTurnBurst } from "./liveness_api.js";
 import { positioningIssue } from "./tracker.js";
 import {
   beginLivenessSession,
@@ -413,227 +413,138 @@ export function advanceLiveness(metrics, nFaces, quality) {
   }
 }
 
-// ==========================================
-// SERVER-SIDE HEAD TURN STATE
-// ==========================================
-
-// One in-flight request per step.
-// Keep the exact frames used for guidance
-// for final verification.
-
 const headTurnStates = new WeakMap();
+const TURN_SAMPLE_INTERVAL_MS = 180;
+const TURN_CAPTURE_DURATION_MS = 9500;
+const TURN_FRAME_CAP = 45;
+const TURN_BURST_CAP = 8;
+const RETRYABLE_FRAME_REASONS = new Set([
+  "NO_FACE", "FACE_OUT_OF_FRAME", "FACE_NOT_CENTERED", "IMAGE_BLURRY",
+  "LANDMARKS_UNAVAILABLE", "POSE_UNAVAILABLE", "LOW_LIGHT", "OVEREXPOSED",
+  "MOVEMENT_UNAVAILABLE",
+]);
+const TURN_TRACE_RESET_REASONS = new Set([
+  "NEUTRAL_NOT_STABLE", "FRAME_GAP_TOO_LARGE", "INVALID_TIMESTAMPS", "INVALID_FACE_COUNT",
+]);
+const TURN_PHASE_PROGRESS = {
+  CALIBRATE_NEUTRAL: "10%",
+  WAIT_FOR_MOVEMENT: "30%",
+  HOLD_TARGET: "65%",
+  RETURN_TO_NEUTRAL: "92%",
+  COMPLETED: "100%",
+};
 
-// ==========================================
-// OPENBIOMETRICS BACKEND HEAD TURN GUIDANCE
-// ==========================================
-
-async function advanceServerHeadTurn(attempt, ch) {
+function advanceServerHeadTurn(attempt, ch) {
+  const now = performance.now();
   let state = headTurnStates.get(attempt);
-
   if (!state || state.step !== attempt.stepIdx) {
     state = {
-      step: attempt.stepIdx,
-      trace: [],
-      frames: [],
-      busy: false,
-      start: performance.now(),
-      last: -Infinity
+      step: attempt.stepIdx, start: now, lastCapture: -Infinity, captured: 0,
+      pending: [], frames: [], trace: [], busy: false,
     };
-
     headTurnStates.set(attempt, state);
   }
 
-  const current = () =>
-    liveness === attempt &&
-    attempt.phase === "CHALLENGE" &&
-    attempt.stepIdx === state.step &&
-    headTurnStates.get(attempt) === state;
-
-  const now = performance.now();
-
-  if (state.busy || now - state.last < 120) {
-    return;
+  const canCapture = state.captured < TURN_FRAME_CAP && now - state.start < TURN_CAPTURE_DURATION_MS;
+  // Draw the current video frame even when a request is still running. Its timestamp is
+  // the capture time, so upload and inference latency do not create gaps in the trace.
+  if (canCapture && now - state.lastCapture >= TURN_SAMPLE_INTERVAL_MS) {
+    state.pending.push({ t_ms: Math.round(now - state.start), blob: encodeFrame(dom.video) });
+    state.lastCapture = now;
+    state.captured++;
   }
 
-  if (
-    state.frames.length >= 45 || now - state.start >= 9500 ||
-    (
-      state.trace.length &&
-      now - state.start - state.trace.at(-1).t_ms > 1000
-    )
-  ) {
-    state.trace = [];
-    state.frames = [];
-    state.start = now;
+  if (state.busy) return;
+  if (state.pending.length) {
+    void checkTurnBurst(attempt, ch, state);
+  } else if (!canCapture) {
+    restartServerTurn(attempt, "Turn timed out. Face the camera to start this step again.");
   }
+}
+
+async function checkTurnBurst(attempt, ch, state) {
+  const current = () => liveness === attempt && attempt.phase === "CHALLENGE" &&
+    attempt.stepIdx === state.step && headTurnStates.get(attempt) === state;
 
   state.busy = true;
-  state.last = now;
-
-  const t_ms = Math.round(now - state.start);
-
   try {
-    const blob = await encodeFrame(dom.video);
-
-    if (!blob) {
-      throw new Error("Camera frame encoding failed");
-    }
-
-    const result = await postHeadTurnGuidance(
-      ch.code,
-      blob,
-      t_ms,
-      state.trace
-    );
-
+    const burst = await Promise.all(state.pending.splice(0, TURN_BURST_CAP).map(async frame => ({
+      t_ms: frame.t_ms,
+      blob: await frame.blob,
+    })));
+    if (burst.some(frame => !frame.blob)) throw new Error("Camera frame encoding failed");
     if (!current()) return;
 
-    console.debug(
-      "SERVER_HEAD_TURN",
-      ch.code,
-      result.reason_code,
-      result.challenge_diagnostics
-    );
-
-    if (!result.movement) {
-      const retryable = new Set(["NO_FACE", "FACE_OUT_OF_FRAME", "FACE_NOT_CENTERED",
-        "IMAGE_BLURRY", "LANDMARKS_UNAVAILABLE", "POSE_UNAVAILABLE", "LOW_LIGHT",
-        "OVEREXPOSED", "MOVEMENT_UNAVAILABLE"]);
-      if (state.trace.length && retryable.has(result.reason_code)) {
-        // Keep rejected pixels for final server evidence checks; never count as movement.
-        state.frames.push({ t_ms, blob });
-      } else {
-        state.trace = [];
-        state.frames = [];
-        state.start = performance.now();
-        dom.challengeProgress.style.width = "0%";
-      }
-    } else {
-      dom.mYaw.textContent = `${result.movement.yaw.toFixed(1)}°`;
-      dom.mPitch.textContent = `${result.movement.pitch.toFixed(1)}°`;
-      state.trace.push({
-        ...result.movement,
-        t_ms
-      });
-
-      state.frames.push({
-        t_ms,
-        blob
-      });
-
-      const phase =
-        result.challenge_diagnostics?.phase;
-
-      dom.challengeProgress.style.width = ({
-        CALIBRATE_NEUTRAL: "10%",
-        WAIT_FOR_MOVEMENT: "30%",
-        HOLD_TARGET: "65%",
-        RETURN_TO_NEUTRAL: "92%",
-        COMPLETED: "100%"
-      })[phase] || "10%";
-
-      if (
-        [
-          "NEUTRAL_NOT_STABLE",
-          "FRAME_GAP_TOO_LARGE",
-          "INVALID_TIMESTAMPS",
-          "INVALID_FACE_COUNT"
-        ].includes(result.reason_code)
-      ) {
-        state.trace = [];
-        state.frames = [];
-        state.start = performance.now();
-      }
+    const results = await postHeadTurnBurst(ch.code, burst, state.trace);
+    if (!current()) return;
+    if (!Array.isArray(results) || results.length !== burst.length) {
+      throw new Error("Incomplete head-turn guidance response");
     }
 
-    // ==========================================
-    // UPDATED: CHALLENGE INSTRUCTION HANDLING
-    // ==========================================
-
-    // Do not allow a generic frame assessment
-    // message to override the actual challenge
-    // instruction.
-
-    const message = result.user_message?.trim();
-
-    const prompt =
-      message &&
-      message.toLowerCase().replace(/\.$/, "") !==
-        "frame assessment complete"
-        ? message
-        : ch.instruction;
-
-    dom.challengeHint.textContent =
-      `Step ${attempt.stepIdx + 1} of ${attempt.challenges.length}: ${prompt}`;
-
-    say(prompt, Boolean(result.movement));
-
-    // ==========================================
-    // SERVER-CONFIRMED HEAD TURN COMPLETION
-    // ==========================================
-
-    if (result.movement_complete === true) {
-      if ((state.frames.length - state.trace.length) / state.frames.length > 0.3) {
-        headTurnStates.delete(attempt);
-        const retry = "Too many frames were unclear. Look straight ahead to restart this turn.";
-        dom.challengeProgress.style.width = "0%";
-        dom.challengeHint.textContent = retry;
-        say(retry, false);
+    for (const [index, result] of results.entries()) {
+      const frame = burst[index];
+      const { movement, reason_code: reason, challenge_diagnostics: details } = result;
+      if (TURN_TRACE_RESET_REASONS.has(reason) || (!movement && !RETRYABLE_FRAME_REASONS.has(reason))) {
+        restartServerTurn(attempt, result.user_message);
         return;
       }
 
-      attempt.completedSteps.push({
-        code: ch.code,
-        trace: state.trace
-      });
+      if (movement) {
+        state.trace.push({ ...movement, t_ms: frame.t_ms });
+        dom.mYaw.textContent = `${movement.yaw.toFixed(1)}°`;
+        dom.mPitch.textContent = `${movement.pitch.toFixed(1)}°`;
+      }
+      if (state.trace.length) state.frames.push(frame);
 
-      const t0 = state.frames[0].t_ms;
+      const prompt = result.user_message || ch.instruction;
+      dom.challengeProgress.style.width = TURN_PHASE_PROGRESS[details?.phase] || "10%";
+      dom.challengeHint.textContent = `Step ${attempt.stepIdx + 1} of ${attempt.challenges.length}: ${prompt}`;
+      say(prompt, Boolean(movement));
 
-      attempt.frameGroups.push(
-        state.frames.map(f => ({
-          ...f,
-          t_ms: f.t_ms - t0
-        }))
-      );
-
-      attempt.stepIdx++;
-
-      headTurnStates.delete(attempt);
-
-      if (
-        attempt.stepIdx >= attempt.challenges.length
-      ) {
-        submitLivenessEvidence();
-
-      } else {
-        Object.assign(attempt, {
-          stepStartedAt: performance.now(),
-          stepTrace: [],
-          stepFrames: [],
-          awaitReturn: false,
-          stepPulsePhase: 0,
-          stepHoldStreak: 0,
-          stepSawNeutral: false
-        });
-
-        renderChallengePills();
+      if (result.movement_complete === true) {
+        completeServerTurn(attempt, ch, state);
+        return;
       }
     }
-
   } catch (error) {
-    if (!current()) return;
-
-    state.trace = [];
-    state.frames = [];
-    state.start = performance.now();
-
-    console.error("SERVER_HEAD_TURN", error);
-
-    const message = "Head-turn guidance unavailable: " + error.message;
-    dom.challengeHint.textContent = message;
-    say(message, false);
-
+    if (current()) restartServerTurn(attempt, "Head-turn guidance unavailable: " + error.message);
   } finally {
     state.busy = false;
   }
+}
+
+function restartServerTurn(attempt, message) {
+  headTurnStates.delete(attempt);
+  dom.challengeProgress.style.width = "0%";
+  dom.challengeHint.textContent = message;
+  say(message, false);
+}
+
+function completeServerTurn(attempt, ch, state) {
+  if ((state.frames.length - state.trace.length) / state.frames.length > 0.3) {
+    restartServerTurn(attempt, "Too many frames were unclear. Look straight ahead to restart this turn.");
+    return;
+  }
+
+  attempt.completedSteps.push({ code: ch.code, trace: state.trace });
+  const t0 = state.frames[0].t_ms;
+  attempt.frameGroups.push(state.frames.map(frame => ({ ...frame, t_ms: frame.t_ms - t0 })));
+  attempt.stepIdx++;
+  headTurnStates.delete(attempt);
+
+  if (attempt.stepIdx >= attempt.challenges.length) {
+    submitLivenessEvidence();
+    return;
+  }
+
+  Object.assign(attempt, {
+    stepStartedAt: performance.now(),
+    stepTrace: [],
+    stepFrames: [],
+    awaitReturn: false,
+    stepPulsePhase: 0,
+    stepHoldStreak: 0,
+    stepSawNeutral: false,
+  });
+  renderChallengePills();
 }

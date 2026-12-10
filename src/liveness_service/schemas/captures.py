@@ -39,6 +39,7 @@ class CaptureMetadata(BaseModel):
     captured_at: AwareDatetime
     frame_sha256: list[str] = Field(min_length=1, max_length=541)  # neutral + frames; settings cap the count
     challenge_id: str | None = Field(default=None, max_length=128)
+    attempt_nonce: str | None = Field(default=None, max_length=128)
     challenge_nonce: str | None = Field(default=None, max_length=128)
     challenge_evidence: ChallengeEvidence | None = None
     device: DeviceInformation

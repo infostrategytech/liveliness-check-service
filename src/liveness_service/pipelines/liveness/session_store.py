@@ -5,6 +5,7 @@ import secrets
 import threading
 import time
 from collections import deque
+from dataclasses import asdict
 from typing import Any, Deque, Dict, List, Optional, Sequence, Tuple
 
 from liveness_service.core.types import ChallengeSession
@@ -46,10 +47,11 @@ class InMemorySessionStore:
     """Process-local session store. Swap for a Redis-backed store with the same methods for multiple workers."""
 
 
-    def __init__(self, num_challenges: int = 3, session_ttl_sec: int = 600, max_attempts: int = 3):
+    def __init__(self, num_challenges: int = 3, session_ttl_sec: int = 600, max_attempts: int = 3, deadline: float | None = None):
         self.num_challenges = max(1, min(num_challenges, len(CHALLENGE_CATALOG)))
         self.session_ttl_sec = session_ttl_sec
         self.max_attempts = max_attempts
+        self.deadline = deadline
         self._lock = threading.RLock()
         self._rng = secrets.SystemRandom()
         self._sessions: Dict[str, ChallengeSession] = {}
@@ -61,12 +63,15 @@ class InMemorySessionStore:
         now = time.time()
         count = self.num_challenges if num_challenges is None else int(num_challenges)
         chosen = pick_random_challenges(count, rng=self._rng)
+        expires_at = now + self.session_ttl_sec
+        if self.deadline is not None:
+            expires_at = min(expires_at, self.deadline)
         sess = ChallengeSession(
             session_id="liv_" + secrets.token_hex(12),
             nonce=secrets.token_urlsafe(24),
             challenges=chosen,
             created_at=now,
-            expires_at=now + self.session_ttl_sec,
+            expires_at=expires_at,
             max_attempts=self.max_attempts,
         )
         with self._lock:
@@ -77,11 +82,24 @@ class InMemorySessionStore:
             "session_id": sess.session_id,
             "nonce": sess.nonce,
             "status": sess.status,
-            "expires_in_sec": self.session_ttl_sec,
+            "expires_in_sec": max(0, round(sess.expires_at - now)),
             "expires_at": round(sess.expires_at, 3),
             "max_attempts": sess.max_attempts,
             "challenges": [dict(CHALLENGE_CATALOG[c]) for c in chosen],
         }
+
+    def restore(self, challenge: dict | None, replay: dict) -> None:
+        """Load challenge and replay state into a fresh, request-local verifier."""
+        if challenge is not None:
+            session = ChallengeSession(**challenge)
+            self._sessions[session.session_id] = session
+        self._recent_sha256.extend(tuple(pair) for pair in replay.get("sha256", []))
+        self._recent_dhashes.extend(tuple(pair) for pair in replay.get("dhash", []))
+
+    def snapshot(self, session_id: str | None) -> tuple[dict | None, dict]:
+        session = self._sessions.get(session_id) if session_id else None
+        return (asdict(session) if session else None,
+                {"sha256": list(self._recent_sha256), "dhash": list(self._recent_dhashes)})
 
     def bind(self, session_id: str, kyc_session_id: str, capture_sha256: str) -> bool:
         """Tie a session to the KYC session and neutral frame it was issued for. Binding happens once."""

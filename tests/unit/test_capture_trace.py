@@ -112,7 +112,7 @@ def test_movement_mirrors_yaw_and_requires_blendshapes():
 # Server-derived evidence
 def builder_for(fn):
     assessor = Mock()
-    assessor.analyze.side_effect = fn
+    assessor.analyze.side_effect = lambda data, **_: fn(data)
     return ServerEvidenceBuilder(assessor, decode=lambda data: data)
 
 

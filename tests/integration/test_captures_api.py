@@ -2,13 +2,19 @@
 import hashlib
 import io
 import json
+from types import SimpleNamespace
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
 from demos.test_capture_api import metadata_for
 from PIL import Image
 
+from liveness_service.core.types import FaceBox
+from liveness_service.inference.face_detector import DetectedFace
+from liveness_service.pipelines.frame_assessment.assessor import FrameAssessor
 from liveness_service.pipelines.liveness import PassiveLivenessPipeline
+from liveness_service.pipelines.liveness.evidence import ChallengeEvidenceError, ServerEvidenceBuilder
 
 
 @pytest.fixture
@@ -182,8 +188,6 @@ def test_occlusion_stops_pad(ctx):
 
 
 def test_random_step_up_challenges_a_genuine_pass(make_client):
-    from unittest.mock import Mock
-
     occ, pad, manager = Mock(), Mock(), Mock()
     occ.analyze_frame.return_value = {"status": "OK"}
     pad.evaluate_frame.return_value = {"band": "GENUINE", "model_version": "mock", "live_score": 0.99}
@@ -214,6 +218,105 @@ def test_demo_guidance_runs_state_machine(make_client, test_settings):
     body = r.json()
     assert r.status_code == 200 and body["movement"]["smile"] == .7
     assert body["challenge_diagnostics"]["phase"] == "HOLD_TARGET" and "points" not in body["face_assessment"]["landmarks"]
+
+
+@pytest.mark.parametrize("code,camera_yaw", [("TURN_LEFT", 21.0), ("TURN_RIGHT", -21.0)])
+def test_head_turn_guidance_and_evidence_accept_full_off_center_face(
+    make_client, test_settings, monkeypatch, code, camera_yaw
+):
+    test_settings.ENABLE_DEMO_ENDPOINTS = True
+    detector, landmarker = Mock(), Mock()
+    assessor = FrameAssessor(detector, landmarker)
+    monkeypatch.setattr(
+        "liveness_service.pipelines.frame_assessment.assessor.assess_quality",
+        lambda *_: {"suitable": True},
+    )
+    client, _ = make_client(frame_assessor=assessor)
+    neutral_times = (0, 50, 100, 150)
+    hold_times = (250, 400, 550)
+    neutral_box = FaceBox(220, 140, 200, 200)
+    # 18.75% horizontal and vertical drift. The centered-selfie limit is 15%.
+    turned_box = FaceBox(340 if code == "TURN_LEFT" else 100, 230, 200, 200)
+    face_boxes = {}
+    rotations = {}
+    detector.detect.side_effect = lambda rgb: [DetectedFace(face_boxes[int(rgb[0, 0, 0])], 0.99)]
+    landmarker.extract.side_effect = lambda rgb: SimpleNamespace(
+        face_landmarks=[[]], face_blendshapes=[], facial_transformation_matrixes=[rotations[int(rgb[0, 0, 0])]],
+    )
+
+    def png(marker):
+        buffer = io.BytesIO()
+        Image.new("RGB", (640, 480), (marker, 100, 100)).save(buffer, "PNG")
+        return buffer.getvalue()
+
+    def guidance(frame, code, t_ms=0, trace=()):
+        response = client.post(
+            "/api/demo/liveness/guidance",
+            files={"frame": ("frame.png", frame, "image/png")},
+            data={"code": code, "t_ms": t_ms, "trace": json.dumps(trace)},
+        )
+        assert response.status_code == 200
+        return response.json()
+
+    frames = []
+    trace = []
+    for marker, t_ms in enumerate((*neutral_times, *hold_times, 650)):
+        at_target = t_ms in hold_times
+        face_boxes[marker] = turned_box if at_target else neutral_box
+        angle = np.deg2rad(camera_yaw if at_target else 0)
+        rotations[marker] = np.array([
+            [np.cos(angle), 0, np.sin(angle), 0],
+            [0, 1, 0, 0],
+            [-np.sin(angle), 0, np.cos(angle), 0],
+            [0, 0, 0, 1],
+        ])
+        frame = png(marker)
+        body = guidance(frame, code, t_ms, trace)
+        assert body["movement_complete"] is (t_ms == 650)
+        trace.append({"t_ms": t_ms, **body["movement"]})
+        frames.append((t_ms, frame))
+
+        if t_ms == 100:
+            assert body["challenge_diagnostics"]["phase"] == "CALIBRATE_NEUTRAL"
+        elif t_ms == 550:
+            assert body["challenge_diagnostics"]["phase"] == "RETURN_TO_NEUTRAL"
+
+    def burst(group, history=()):
+        response = client.post(
+            "/api/demo/liveness/turn-guidance",
+            files=[("frames", ("frame.png", img, "image/png")) for _, img in group],
+            data={"code": code, "timestamps": [str(t) for t, _ in group], "trace": json.dumps(history)},
+        )
+        assert response.status_code == 200
+        return response.json()["frames"]
+
+    first_batch = burst(frames[:4])
+    assert first_batch[-1]["challenge_diagnostics"]["phase"] == "WAIT_FOR_MOVEMENT"
+    next_batch = burst(frames[4:], trace[:4])
+    assert next_batch[-2]["challenge_diagnostics"]["phase"] == "RETURN_TO_NEUTRAL"
+    assert next_batch[-1]["movement_complete"]
+
+    # True camera gaps still fail even if the frames arrive in a single upload.
+    gapped = [(t + 1100, img) for t, img in frames[4:]]
+    assert burst(gapped, trace[:4])[0]["reason_code"] == "FRAME_GAP_TOO_LARGE"
+    assert not burst([(t * 22, img) for t, img in frames[:4]])[-1]["movement_complete"]
+
+    turn_frame = frames[len(neutral_times)][1]
+    assert guidance(turn_frame, "OPEN_MOUTH")["reason_code"] == "FACE_NOT_CENTERED"
+    assert guidance(turn_frame, "")["face_assessment"]["reason_code"] == "FACE_NOT_CENTERED"
+    face_boxes[100] = FaceBox(5, 140, 200, 200)
+    assert guidance(png(100), code)["reason_code"] == "FACE_OUT_OF_FRAME"
+    face_boxes[101] = FaceBox(375, 140, 200, 200)
+    assert guidance(png(101), code)["reason_code"] == "FACE_NOT_CENTERED"
+
+    builder = ServerEvidenceBuilder(assessor)
+    derived = builder.build(frames[0][1], [frames], [code])
+    assert derived.step_frames == [turn_frame]
+    assert derived.diagnostics[0]["skipped"] == 0
+    assert derived.diagnostics[0]["reason"] == "STEP_VERIFIED"
+    with pytest.raises(ChallengeEvidenceError) as exc:
+        builder.build(turn_frame, [frames], [code])
+    assert exc.value.reason == "NEUTRAL_FRAME_UNSUITABLE"
 
 
 def test_demo_guidance_hidden_by_default(make_client):

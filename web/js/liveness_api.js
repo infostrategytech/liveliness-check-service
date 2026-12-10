@@ -83,7 +83,23 @@ export async function postHeadTurnGuidance(code, frame, t_ms, trace) {
   form.append("code", code);
   form.append("t_ms", String(t_ms));
   form.append("trace", JSON.stringify(trace));
-  const response = await fetch("/api/demo/liveness/guidance", {method: "POST", body: form, signal: AbortSignal.timeout(5000)});
+  return postGuidance("/api/demo/liveness/guidance", form);
+}
+
+export async function postHeadTurnBurst(code, frames, trace) {
+  const form = new FormData();
+  form.append("code", code);
+  form.append("trace", JSON.stringify(trace));
+  for (const { t_ms, blob } of frames) {
+    form.append("timestamps", String(t_ms));
+    form.append("frames", blob, "frame.jpg");
+  }
+  const result = await postGuidance("/api/demo/liveness/turn-guidance", form);
+  return result.frames;
+}
+
+async function postGuidance(url, body) {
+  const response = await fetch(url, { method: "POST", body, signal: AbortSignal.timeout(5000) });
   if (response.status === 404) {
     throw new Error("Camera guidance requires ENABLE_DEMO_ENDPOINTS=true in a development server.");
   }
