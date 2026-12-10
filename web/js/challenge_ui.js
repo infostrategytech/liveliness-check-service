@@ -183,7 +183,7 @@ export async function runInternalPassiveGate() {
 function startStep(idx, retryBanner = null) {
   Object.assign(liveness, {
     phase: "CHALLENGE", stepIdx: idx, stepStartedAt: performance.now(), stepTrace: [], stepFrames: [],
-    awaitReturn: false, returnFrames: 0, stepPulsePhase: 0, stepHoldStreak: 0, stepHoldStartMs: null,
+    awaitReturn: false, returnFrames: 0, settlingMsg: null, stepPulsePhase: 0, stepHoldStreak: 0, stepHoldStartMs: null,
     stepTargetFrames: 0, stepSawNeutral: false, stepMoved: false, stepBase: null, stepBaseQ: null,
   });
   if (retryBanner) {

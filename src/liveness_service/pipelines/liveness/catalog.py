@@ -54,7 +54,7 @@ CHALLENGE_CATALOG: Dict[str, Dict[str, Any]] = {
         "metric": "blink",
         "direction": "positive",
         "threshold": 0.42,
-        "neutral_max": 0.25,
+        "neutral_max": 0.32,
         "hold_frames": 1,
     },
     "NOD_UP": {
