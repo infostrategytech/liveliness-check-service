@@ -5,6 +5,7 @@ import secrets
 import threading
 import time
 from collections import deque
+from dataclasses import asdict
 from typing import Any, Deque, Dict, List, Optional, Sequence, Tuple
 
 from liveness_service.core.types import ChallengeSession
@@ -46,10 +47,11 @@ class InMemorySessionStore:
     """Process-local session store. Swap for a Redis-backed store with the same methods for multiple workers."""
 
 
-    def __init__(self, num_challenges: int = 3, session_ttl_sec: int = 600, max_attempts: int = 3):
+    def __init__(self, num_challenges: int = 3, session_ttl_sec: int = 600, max_attempts: int = 3, deadline: float | None = None):
         self.num_challenges = max(1, min(num_challenges, len(CHALLENGE_CATALOG)))
         self.session_ttl_sec = session_ttl_sec
         self.max_attempts = max_attempts
+        self.deadline = deadline
         self._lock = threading.RLock()
         self._rng = secrets.SystemRandom()
         self._sessions: Dict[str, ChallengeSession] = {}
@@ -57,16 +59,19 @@ class InMemorySessionStore:
         self._recent_dhashes: Deque[Tuple[str, int]] = deque(maxlen=500)
         self._recent_sha256: Deque[Tuple[str, str]] = deque(maxlen=500)
 
-    def create(self, num_challenges: Optional[int] = None, *, local_smile_only: bool = False) -> Dict[str, Any]:
+    def create(self, num_challenges: Optional[int] = None) -> Dict[str, Any]:
         now = time.time()
         count = self.num_challenges if num_challenges is None else int(num_challenges)
-        chosen = ["SMILE"] if local_smile_only else pick_random_challenges(count, rng=self._rng)
+        chosen = pick_random_challenges(count, rng=self._rng)
+        expires_at = now + self.session_ttl_sec
+        if self.deadline is not None:
+            expires_at = min(expires_at, self.deadline)
         sess = ChallengeSession(
             session_id="liv_" + secrets.token_hex(12),
             nonce=secrets.token_urlsafe(24),
             challenges=chosen,
             created_at=now,
-            expires_at=now + self.session_ttl_sec,
+            expires_at=expires_at,
             max_attempts=self.max_attempts,
         )
         with self._lock:
@@ -77,27 +82,42 @@ class InMemorySessionStore:
             "session_id": sess.session_id,
             "nonce": sess.nonce,
             "status": sess.status,
-            "expires_in_sec": self.session_ttl_sec,
+            "expires_in_sec": max(0, round(sess.expires_at - now)),
             "expires_at": round(sess.expires_at, 3),
             "max_attempts": sess.max_attempts,
             "challenges": [dict(CHALLENGE_CATALOG[c]) for c in chosen],
         }
 
-    def bind_capture(self, session_id, kyc_session_id, neutral_hash):
-        with self._lock:
-            sess = self._sessions[session_id]
-            sess.capture_binding = (kyc_session_id, neutral_hash)
+    def restore(self, challenge: dict | None, replay: dict) -> None:
+        """Load challenge and replay state into a fresh, request-local verifier."""
+        if challenge is not None:
+            session = ChallengeSession(**challenge)
+            self._sessions[session.session_id] = session
+        self._recent_sha256.extend(tuple(pair) for pair in replay.get("sha256", []))
+        self._recent_dhashes.extend(tuple(pair) for pair in replay.get("dhash", []))
 
-    def capture_challenges(self, session_id, nonce, kyc_session_id, neutral_hash):
+    def snapshot(self, session_id: str | None) -> tuple[dict | None, dict]:
+        session = self._sessions.get(session_id) if session_id else None
+        return (asdict(session) if session else None,
+                {"sha256": list(self._recent_sha256), "dhash": list(self._recent_dhashes)})
+
+    def bind(self, session_id: str, kyc_session_id: str, capture_sha256: str) -> bool:
+        """Tie a session to the KYC session and neutral frame it was issued for. Binding happens once."""
         with self._lock:
             sess = self._sessions.get(session_id)
-            if (sess is None or time.time() > sess.expires_at or sess.nonce != nonce
-                or sess.nonce_consumed or sess.status != 'IN_PROGRESS'
-                or getattr(sess, 'capture_binding', None) != (kyc_session_id, neutral_hash)):
-                return None
-            return list(sess.challenges)
+            if sess is None or sess.kyc_session_id is not None:
+                return False
+            sess.kyc_session_id, sess.capture_sha256 = kyc_session_id, capture_sha256
+            return True
 
-    def consume_attempt(self, session_id: str, nonce: str, mver: str) -> Tuple[Optional[ChallengeSession], Optional[Dict[str, Any]]]:
+    def challenges_for(self, session_id: str) -> Optional[List[str]]:
+        with self._lock:
+            sess = self._sessions.get(session_id)
+            return list(sess.challenges) if sess else None
+
+    def consume_attempt(self, session_id: str, nonce: str, mver: str,
+                        binding: Optional[Tuple[str, str]] = None) -> Tuple[Optional[ChallengeSession], Optional[Dict[str, Any]]]:
+        """binding=(kyc_session_id, neutral sha256). A bound session only accepts packages that match it."""
         now = time.time()
         with self._lock:
             sess = self._sessions.get(session_id)
@@ -108,8 +128,6 @@ class InMemorySessionStore:
             if now > sess.expires_at:
                 sess.status = "EXPIRED"
                 return None, build_liveness_result(session_id, "EXPIRED", "SESSION_EXPIRED", "Your verification session expired. Please start again.", mver)
-            if sess.status == "FAILED":
-                return None, build_liveness_result(session_id, "FAILED", "SESSION_FAILED", GENERIC_SECURITY_MESSAGE, mver)
             if sess.status == "SUCCESSFUL":
                 return None, build_liveness_result(session_id, "FAILED", "SESSION_ALREADY_COMPLETED", GENERIC_SECURITY_MESSAGE, mver)
             if sess.attempts >= sess.max_attempts:
@@ -125,7 +143,7 @@ class InMemorySessionStore:
     def reject(self, sess: ChallengeSession, reason: str, user_msg: str, is_sec: bool, details: Dict[str, Any], mver: str) -> Dict[str, Any]:
         with self._lock:
             left = max(0, sess.max_attempts - sess.attempts)
-            can_retry = not is_sec and left > 0 and time.time() < sess.expires_at and reason not in ("REPLAY_ATTACK_DETECTED", "DUPLICATE_FRAME_REPLAY")
+            can_retry = left > 0 and time.time() < sess.expires_at and reason not in ("REPLAY_ATTACK_DETECTED", "DUPLICATE_FRAME_REPLAY")
             next_nonce = secrets.token_urlsafe(24) if can_retry else None
             if can_retry:
                 sess.nonce, sess.nonce_consumed, sess.status = next_nonce, False, "IN_PROGRESS"

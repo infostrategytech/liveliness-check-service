@@ -8,6 +8,8 @@ import logging
 from threading import RLock
 from typing import Any, Callable, Dict, Optional
 
+from redis import Redis
+
 from liveness_service.config.settings import Settings
 from liveness_service.core.exceptions import ModelUnavailableError
 from liveness_service.inference.face_detector import FaceDetector
@@ -27,9 +29,12 @@ from liveness_service.pipelines.liveness.passive import PassiveLivenessPipeline
 from liveness_service.registry.model_registry import ModelRegistry, ModelRegistryError
 from liveness_service.security.auth import ServiceKeyAuthenticator
 from liveness_service.security.idempotency import InMemoryIdempotencyStore
+from liveness_service.security.session_token import SessionTokenVerifier
 from liveness_service.security.signing import build_signer
 from liveness_service.services.face_match import FaceMatchService
 from liveness_service.services.liveness import ActiveEvidencePolicy, LivenessService
+from liveness_service.services.liveness_callbacks import LivenessCallbackWorker
+from liveness_service.services.registered_liveness import RegisteredLiveness
 from liveness_service.storage.capture_store import LocalCaptureStore
 
 logger = logging.getLogger(__name__)
@@ -156,6 +161,31 @@ class ServiceContainer:
 
     # Infrastructure
     @property
+    def redis(self):
+        return self._get("redis", lambda: Redis.from_url(
+            self.settings.REDIS_URL.get_secret_value(), decode_responses=True,
+            socket_timeout=3, socket_connect_timeout=3,
+        ))
+
+    @property
+    def registered_liveness(self) -> RegisteredLiveness:
+        return self._get("registered_liveness", lambda: RegisteredLiveness(self.redis, self.settings))
+
+    @property
+    def session_token_verifier(self) -> SessionTokenVerifier:
+        s = self.settings
+        return self._get("session_token_verifier", lambda: SessionTokenVerifier(
+            s.BACKEND_SESSION_ISSUER, s.BACKEND_SESSION_AUDIENCE, s.BACKEND_SESSION_JWKS_URL,
+            s.BACKEND_SESSION_JWKS_PATH,
+        ))
+
+    @property
+    def liveness_callback_worker(self) -> LivenessCallbackWorker:
+        return self._get("liveness_callback_worker", lambda: LivenessCallbackWorker(
+            self.registered_liveness, self.signer, self.settings.LIVENESS_CALLBACK_URL,
+        ))
+
+    @property
     def capture_store(self) -> LocalCaptureStore:
         def build():
             key = self.settings.CAPTURE_ENCRYPTION_KEY.get_secret_value() or None
@@ -198,7 +228,7 @@ class ServiceContainer:
         with self._lock:
             for name, component in list(self._cache.items()):
                 close = getattr(component, "close", None)
-                if callable(close) and name in {"face_detector", "face_landmarker", "pad_model"}:
+                if callable(close) and name in {"face_detector", "face_landmarker", "pad_model", "liveness_callback_worker", "redis"}:
                     try:
                         close()
                     except Exception:

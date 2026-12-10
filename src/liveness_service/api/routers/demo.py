@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -20,8 +21,8 @@ from starlette.concurrency import run_in_threadpool
 from liveness_service.api.dependencies import component, get_container
 from liveness_service.api.uploads import read_image
 from liveness_service.core.image import decode_camera_frame
-from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
-from liveness_service.pipelines.liveness.movement import MovementUnavailable, measure_movement
+from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG, HEAD_TURN_CHALLENGES
+from liveness_service.pipelines.liveness.movement import MovementUnavailable, measure_challenge_movement
 from liveness_service.pipelines.liveness.state_machine import DEFAULT_VERIFIER
 from liveness_service.schemas.face_match import FaceMatchRequest, IdDocument
 from liveness_service.services.face_match import InvalidIdPhoto
@@ -106,30 +107,92 @@ async def demo_liveness_guidance(
     """Server-side live guidance: assess one frame, measure the movement and run the capture-trace state machine
     on the client's running trace. Advisory only: the final package is re-measured from its own frames."""
     data = await read_image(frame, container.settings.MAX_IMAGE_BYTES, "Frame")
+    out = await run_in_threadpool(_assess_guidance, assessor, data, code, include_points)
+    if code is None or out["movement"] is None:
+        return out
+    if code not in CHALLENGE_CATALOG:
+        raise HTTPException(400, "Unknown challenge code")
+    history = _guidance_history(trace, container.settings.LIVENESS_MAX_FRAMES_PER_STEP)
+    return _evaluate_guidance_sample(out, code, t_ms, history)
+
+
+@router.post("/liveness/turn-guidance")
+async def demo_turn_guidance(
+    frames: list[UploadFile] = File(..., min_length=1, max_length=8),
+    timestamps: list[float] = Form(..., min_length=1, max_length=8),
+    code: str = Form(...),
+    trace: str = Form("[]"),
+    container=Depends(get_container),
+    assessor=Depends(component("frame_assessor")),
+) -> dict:
+    """Assess a short burst in camera capture order, independently of request timing."""
+    if code not in HEAD_TURN_CHALLENGES:
+        raise HTTPException(400, "Unknown head-turn challenge")
+    settings = container.settings
+    if (
+        len(frames) != len(timestamps)
+        or any(not math.isfinite(t) or not 0 <= t <= settings.LIVENESS_MAX_STEP_DURATION_MS for t in timestamps)
+        or any(b <= a for a, b in zip(timestamps, timestamps[1:], strict=False))
+    ):
+        raise HTTPException(400, "Invalid head-turn frame timestamps")
+
+    history = _guidance_history(trace, settings.LIVENESS_MAX_FRAMES_PER_STEP - len(frames))
+    images = [await read_image(frame, settings.MAX_IMAGE_BYTES, "Frame") for frame in frames]
+    if sum(map(len, images)) > settings.LIVENESS_MAX_EVIDENCE_BYTES:
+        raise HTTPException(413, "Guidance frames exceed the upload limit")
+
+    results = await run_in_threadpool(_evaluate_turn_burst, assessor, images, timestamps, code, history)
+    return {"frames": results}
+
+
+def _evaluate_turn_burst(assessor, images, timestamps, code, history):
+    results = []
+    for data, t_ms in zip(images, timestamps, strict=True):
+        sample = _assess_guidance(assessor, data, code, include_points=False)
+        sample.pop("face_assessment")
+        if sample["movement"] is not None:
+            _evaluate_guidance_sample(sample, code, t_ms, history)
+            history.append({"t_ms": t_ms, **sample["movement"]})
+        results.append(sample)
+    return results
+
+
+def _assess_guidance(assessor, data, code, include_points):
     try:
         image = decode_camera_frame(data)
     except (ValueError, OSError, UnidentifiedImageError) as exc:
         raise HTTPException(400, "Invalid image") from exc
-    assessment = await run_in_threadpool(assessor.analyze, image)
+    assessment = assessor.analyze(image, head_turn=code in HEAD_TURN_CHALLENGES)
     try:
-        movement = measure_movement(assessment) if assessment["status"] == "OK" else None
+        movement = measure_challenge_movement(assessment, code) if assessment["status"] == "OK" else None
     except MovementUnavailable:
         movement = None
     if assessment.get("landmarks") and not include_points:
         assessment["landmarks"] = {k: v for k, v in assessment["landmarks"].items() if k != "points"}
     out = {"status": "GUIDANCE_ONLY", "face_assessment": assessment, "movement": movement,
            "user_message": assessment.get("instruction")}
-    if code is None or movement is None:
+    if code is None:
         return out
-    if code not in CHALLENGE_CATALOG:
-        raise HTTPException(400, "Unknown challenge code")
+    if movement is None:
+        out["reason_code"] = (assessment.get("reason_code") if assessment["status"] != "OK" else "MOVEMENT_UNAVAILABLE")
+        if assessment["status"] == "OK":
+            out["user_message"] = "Keep your face visible; movement measurement unavailable. Try again."
+        return out
+    return out
+
+
+def _guidance_history(trace, max_samples):
     try:
         history = json.loads(trace)
     except ValueError as exc:
         raise HTTPException(400, "trace must be a JSON list") from exc
-    if not isinstance(history, list) or len(history) > container.settings.LIVENESS_MAX_FRAMES_PER_STEP:
+    if not isinstance(history, list) or len(history) > max_samples:
         raise HTTPException(400, "Invalid guidance trace")
-    ok, reason, details = DEFAULT_VERIFIER.evaluate(code, [*history, {"t_ms": t_ms, **movement}])
+    return history
+
+
+def _evaluate_guidance_sample(out, code, t_ms, history):
+    ok, reason, details = DEFAULT_VERIFIER.evaluate(code, [*history, {"t_ms": t_ms, **out["movement"]}])
     out.update(movement_complete=ok, reason_code=reason, challenge_diagnostics=details,
                user_message=DEFAULT_VERIFIER.instruction(code, reason, details))
     return out

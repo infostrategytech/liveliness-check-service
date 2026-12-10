@@ -1,7 +1,5 @@
 // Mobile and web liveness requests use POST /v1/liveness/captures.
 
-// Mobile and web liveness requests use POST /v1/liveness/captures.
-
 
 const CAPTURES_URL = "/v1/liveness/captures";
 const toBlob = (cv, q = 0.88) => new Promise(r => cv.toBlob(r, "image/jpeg", q));

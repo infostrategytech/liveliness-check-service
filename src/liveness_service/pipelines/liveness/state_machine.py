@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from statistics import median
 from typing import Any, Dict, List, Mapping, Sequence, Tuple
 
-from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
+from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG, HEAD_TURN_CHALLENGES
 
 POSE_METRICS = ("yaw", "pitch")
 TraceResult = Tuple[bool, str, Dict[str, Any]]
@@ -22,6 +22,7 @@ class TraceRules:
     neutral_samples: int = 3
     min_neutral_span_ms: float = 150.0
     max_gap_ms: float = 500.0
+    head_turn_max_gap_ms: float = 1000.0
     max_pose_baseline_deg: float = 20.0
     max_pose_baseline_spread_deg: float = 5.0
     default_hold_ms: float = 300.0
@@ -41,6 +42,9 @@ class CaptureTraceVerifier:
         metric = spec["metric"]
         hold_ms = r.hold_ms.get(code, r.default_hold_ms)
         need_frames = r.min_target_frames.get(code, r.default_target_frames)
+        head_turn = code in HEAD_TURN_CHALLENGES
+        if head_turn:
+            need_frames = max(3, need_frames)
         details: Dict[str, Any] = {"metric": metric, "required_hold_ms": hold_ms, "phase": "CALIBRATE_NEUTRAL",
                                    "samples": len(trace)}
 
@@ -58,11 +62,24 @@ class CaptureTraceVerifier:
         if any(f != 1 for f in faces):
             return False, "INVALID_FACE_COUNT", details
 
+        max_gap = r.head_turn_max_gap_ms if head_turn else r.max_gap_ms
+        details["max_gap_ms"] = max_gap
         n = r.neutral_samples
+        if head_turn:
+            # Mobile clients can deliver three frames before the calibration window has elapsed.
+            while n <= len(times) and times[n - 1] - times[0] < r.min_neutral_span_ms:
+                n += 1
+            if n > len(times):
+                return False, "INSUFFICIENT_TRACE", details
         head = values[:n]
         baseline = median(head)
         details["baseline"] = round(baseline, 3)
-        if times[n - 1] - times[0] < r.min_neutral_span_ms or any(b - a > r.max_gap_ms for a, b in zip(times[:n], times[1:n], strict=False)):
+        if code == "BLINK":
+            details["neutral_timestamps_ms"] = times[:n]
+            details["neutral_blink_scores"] = head
+        if any(b - a > max_gap for a, b in zip(times[:n], times[1:n], strict=False)):
+            return False, "FRAME_GAP_TOO_LARGE" if head_turn else "NEUTRAL_NOT_STABLE", details
+        if times[n - 1] - times[0] < r.min_neutral_span_ms:
             return False, "NEUTRAL_NOT_STABLE", details
         is_pose = metric in POSE_METRICS
         if is_pose:
@@ -82,7 +99,7 @@ class CaptureTraceVerifier:
         start, count, held = None, 0, False
         for i in range(n, len(values)):
             v, t = values[i], times[i]
-            if t - times[i - 1] > r.max_gap_ms:
+            if t - times[i - 1] > max_gap:
                 return False, "FRAME_GAP_TOO_LARGE", details
             on_target = v <= -spec["threshold"] if negative else v >= spec["threshold"]
             neutral = abs(v) <= spec["neutral_max"] if is_pose else v <= spec["neutral_max"]
@@ -110,6 +127,8 @@ class CaptureTraceVerifier:
         phase = details.get("phase")
         if reason == "STEP_VERIFIED":
             return "Movement confirmed."
+        if code in HEAD_TURN_CHALLENGES and reason == "FRAME_GAP_TOO_LARGE":
+            return "Camera frames are arriving too far apart. Face the camera while the turn restarts."
         if reason in ("NEUTRAL_NOT_STABLE", "FRAME_GAP_TOO_LARGE", "INSUFFICIENT_TRACE") or phase == "CALIBRATE_NEUTRAL":
             return "Look straight at the camera and relax your face."
         if phase == "RETURN_TO_NEUTRAL":

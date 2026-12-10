@@ -25,7 +25,7 @@ class ResultSigner:
             if private_pem is None:
                 raise ValueError("ES256 signing needs a private key")
             self._key = serialization.load_pem_private_key(private_pem, password=None)
-            if not isinstance(self._key, ec.EllipticCurvePrivateKey):
+            if not isinstance(self._key, ec.EllipticCurvePrivateKey) or not isinstance(self._key.curve, ec.SECP256R1):
                 raise ValueError("ES256 signing key must be an EC P-256 private key")
         elif alg == "HS256":
             if not secret:
@@ -40,8 +40,9 @@ class ResultSigner:
         return key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                  serialization.NoEncryption())
 
-    def sign(self, payload: Dict[str, Any]) -> str:
-        claims = {"iat": int(time.time()), "iss": "liveness-ai", "result": payload}
+    def sign(self, payload: Dict[str, Any], *, issued_at: int | None = None) -> str:
+        claims = {"iat": int(time.time()) if issued_at is None else issued_at, "iss": "liveness-ai",
+                  "result": payload}
         return jwt.encode(claims, self._key, algorithm=self.alg, headers={"kid": self.kid})
 
     def verify(self, token: str) -> Dict[str, Any]:

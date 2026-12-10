@@ -11,8 +11,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 from liveness_service.core.image import decode_camera_frame
-from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
-from liveness_service.pipelines.liveness.movement import MovementUnavailable, measure_movement
+from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG, HEAD_TURN_CHALLENGES
+from liveness_service.pipelines.liveness.movement import MovementUnavailable, measure_challenge_movement
 from liveness_service.pipelines.liveness.state_machine import DEFAULT_VERIFIER, CaptureTraceVerifier
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ class ServerEvidenceBuilder:
             diag = {"step_index": idx, "code": code, "reason": reason, "frames": len(group), "skipped": skipped,
                     "threshold": spec["threshold"], "direction": spec["direction"], **details}
             diagnostics.append(diag)
-            logger.debug("challenge trace %s", diag)
+            logger.debug("BACKEND_CHALLENGE_RESULT %s", diag)
             if not ok:
                 raise ChallengeEvidenceError(reason, f"Could not confirm '{spec['short_label']}'", diag)
             pick = min if spec["direction"] == "negative" else max
@@ -74,19 +74,21 @@ class ServerEvidenceBuilder:
             telemetry["steps"].append({"code": code, "trace": trace})
         return DerivedEvidence(selected, telemetry, base, diagnostics)
 
-    def _assess(self, data: bytes) -> Dict[str, Any]:
+    def _assess(self, data: bytes, *, head_turn: bool = False) -> Dict[str, Any]:
         try:
             image = self.decode(data)
         except Exception as exc:
             raise ChallengeEvidenceError("CORRUPT_IMAGE", "Could not read a captured frame") from exc
-        return self.frame_assessor.analyze(image)
+        return self.frame_assessor.analyze(image, head_turn=head_turn)
 
     def _trace(self, code: str, group: Sequence[TimedFrame]):
         metric = CHALLENGE_CATALOG[code]["metric"]
         trace, candidates, skipped = [], [], 0
+        head_turn = code in HEAD_TURN_CHALLENGES
         for t_ms, data in group:
-            a = self._assess(data)
+            a = self._assess(data, head_turn=head_turn)
             if a["status"] != "OK":
+                logger.debug("BACKEND_FRAME_REJECTED code=%s t_ms=%s reason=%s", code, t_ms, a.get("reason_code"))
                 if a.get("reason_code") not in SKIPPABLE:
                     raise ChallengeEvidenceError("INVALID_FACE_COUNT" if a.get("reason_code") == "MULTIPLE_FACES"
                                                  else "CHALLENGE_FRAME_UNSUITABLE",
@@ -95,10 +97,13 @@ class ServerEvidenceBuilder:
                 skipped += 1
                 continue
             try:
-                sample = {"t_ms": float(t_ms), **measure_movement(a)}
+                sample = {"t_ms": float(t_ms), **measure_challenge_movement(a, code)}
             except MovementUnavailable:
+                logger.debug("BACKEND_FRAME_REJECTED code=%s t_ms=%s reason=MOVEMENT_UNAVAILABLE", code, t_ms)
                 skipped += 1
                 continue
+            if metric == "yaw":
+                logger.info("OPENBIOMETRICS_HEAD_TURN code=%s t_ms=%s yaw=%s", code, t_ms, sample["yaw"])
             trace.append(sample)
             candidates.append((sample[metric], data, a["face"]["box"]))
         if group and skipped / len(group) > self.max_skipped_ratio:

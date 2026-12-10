@@ -1,4 +1,4 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from threading import Lock
 
 import numpy as np
@@ -11,6 +11,8 @@ from liveness_service.pipelines.frame_assessment.positioning import (
     positioning_metrics,
 )
 from liveness_service.pipelines.quality.assessor import assess_quality
+
+HEAD_TURN_CENTER_TOLERANCE = 0.22
 
 INSTRUCTIONS = {
     'NO_FACE': 'Position your face in the camera.',
@@ -37,6 +39,10 @@ class FrameAssessor:
         self.detector = detector
         self.landmarker = landmarker
         self.positioning = positioning
+        # The detector's box can shift as the head rotates while the full face stays visible.
+        self.head_turn_positioning = replace(
+            positioning, center_tolerance=max(positioning.center_tolerance, HEAD_TURN_CENTER_TOLERANCE)
+        )
         self.lock = Lock()
 
     @property
@@ -50,7 +56,7 @@ class FrameAssessor:
             finally:
                 self.landmarker.close()
 
-    def analyze(self, image):
+    def analyze(self, image, *, head_turn: bool = False):
         rgb = np.asarray(image, dtype=np.uint8)
         result = {'status': 'RECAPTURE', 'reason_code': None, 'instruction': None,
                   'image': {'width': image.width, 'height': image.height},
@@ -70,9 +76,10 @@ class FrameAssessor:
                 return fail('MULTIPLE_FACES')
             face = faces[0]
             result['face'] = asdict(face)
-            position = assess_position(face.box, image.width, image.height, self.positioning)
+            config = self.head_turn_positioning if head_turn else self.positioning
+            position = assess_position(face.box, image.width, image.height, config)
             result['positioning'] = {'suitable': position == 'OK', 'reason_code': position,
-                                     **positioning_metrics(face.box, image.width, image.height, self.positioning)}
+                                     **positioning_metrics(face.box, image.width, image.height, config)}
             if position != 'OK':
                 return fail(position)
             result['quality'] = assess_quality(image, face.box)
@@ -85,8 +92,10 @@ class FrameAssessor:
             points = landmarks.face_landmarks[0]
             result['landmarks'] = {'count': len(points), 'points': [dict(x=float(p.x), y=float(p.y), z=float(p.z)) for p in points],
                                    'blendshapes': {c.category_name: float(c.score) for c in landmarks.face_blendshapes[0]} if landmarks.face_blendshapes else {}}
+            if len(landmarks.facial_transformation_matrixes) != 1:
+                return fail('POSE_UNAVAILABLE')
             try:
-                result['head_pose'] = estimate_pose(result['landmarks']['points'], image.width, image.height)
+                result['head_pose'] = estimate_pose(landmarks.facial_transformation_matrixes[0])
             except ValueError:
                 return fail('POSE_UNAVAILABLE')
         result.update(status='OK', reason_code='OK', instruction='Frame assessment complete.')

@@ -7,26 +7,32 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Sequence
 
+from liveness_service.pipelines.liveness.catalog import HEAD_TURN_CHALLENGES
+
 LEFT_EYE = (33, 160, 158, 133, 153, 144)
 RIGHT_EYE = (362, 385, 387, 263, 373, 380)
 REQUIRED_BLENDSHAPES = ("mouthSmileLeft", "mouthSmileRight", "eyeBlinkLeft", "eyeBlinkRight", "jawOpen")
 
 
 class MovementUnavailable(ValueError):
-    """The assessment lacks head pose or blendshapes, so no movement sample can be taken."""
+    """The assessment lacks a measurement required for this challenge."""
 
 
-def measure_movement(assessment: Dict[str, Any]) -> Dict[str, float]:
+def measure_movement(assessment: Dict[str, Any], *, require_expressions: bool = True) -> Dict[str, float]:
     """One sample for the capture-trace state machine.
 
-    yaw is mirrored (selfie view), so a turn to the user's left reads negative, matching the catalogue.
+    For unmirrored input, MediaPipe's positive camera yaw points toward the user's left.
+    The catalogue uses negative yaw for the user's left.
     ear, mar and yaw_proxy are geometric diagnostics only; acceptance uses the catalogue metrics.
     """
     pose = assessment.get("head_pose")
     landmarks = assessment.get("landmarks") or {}
     shapes = landmarks.get("blendshapes") or {}
-    if not pose or any(k not in shapes for k in REQUIRED_BLENDSHAPES):
-        raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
+    if not pose:
+        raise MovementUnavailable("Head pose missing from the frame assessment")
+    has_expressions = all(k in shapes for k in REQUIRED_BLENDSHAPES)
+    if require_expressions and not has_expressions:
+        raise MovementUnavailable("Blendshapes missing from the frame assessment")
 
     sample: Dict[str, float] = {
         "yaw": -float(pose["yaw"]),
@@ -34,10 +40,13 @@ def measure_movement(assessment: Dict[str, Any]) -> Dict[str, float]:
         "pitch": float(pose["pitch"]),
         "roll": float(pose.get("roll", 0.0)),
         "face_count": int(assessment.get("face_count") or 0),
-        "smile": (shapes["mouthSmileLeft"] + shapes["mouthSmileRight"]) / 2,
-        "blink": min(shapes["eyeBlinkLeft"], shapes["eyeBlinkRight"]),
-        "jaw_open": shapes["jawOpen"],
     }
+    if has_expressions:
+        sample.update(
+            smile=(shapes["mouthSmileLeft"] + shapes["mouthSmileRight"]) / 2,
+            blink=min(shapes["eyeBlinkLeft"], shapes["eyeBlinkRight"]),
+            jaw_open=shapes["jawOpen"],
+        )
     points = landmarks.get("points") or []
     if len(points) >= 468:
         sample.update(_geometry(points, assessment["image"]["width"], assessment["image"]["height"]))
@@ -62,3 +71,8 @@ def _geometry(points: Sequence[Dict[str, float]], w: float, h: float) -> Dict[st
     if denom > 1e-6:
         out["yaw_proxy"] = 1 - 2 * ((nx - ax) * dx + (ny - ay) * dy) / denom
     return out
+
+
+def measure_challenge_movement(assessment, code):
+    """Use the frame assessor's single MediaPipe pose for guidance and evidence."""
+    return measure_movement(assessment, require_expressions=code not in HEAD_TURN_CHALLENGES)
