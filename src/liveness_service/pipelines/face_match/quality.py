@@ -12,7 +12,7 @@ from liveness_service.pipelines.face_match.types import ImageQuality, LocatedFac
 
 @dataclass(frozen=True)
 class QualityPolicy:
-    """Thresholds per image role. ID photos are older, smaller and softer, so they get looser limits."""
+    """Quality thresholds for one image role."""
 
     min_inter_eye_px: float
     min_sharpness: float

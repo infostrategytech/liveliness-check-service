@@ -1,11 +1,4 @@
-"""Central liveness endpoint (spec v1.1 section 7): every liveness call from mobile and web comes through here.
-
-POST /v1/liveness/captures, multipart: metadata (JSON), neutral_frame, optional step_frames.
-  challenge_id null  -> passive check; STEP_UP_REQUIRED returns the challenge session to answer
-  challenge_id set   -> answer to that challenge: challenge_nonce, challenge_evidence.groups (frame timestamps
-                        per challenge) and step_frames (every frame of every group, in order), same neutral_frame
-Registered mode requires a Backend-issued bearer token and an Idempotency-Key matching package_id.
-"""
+"""Mobile and web liveness capture endpoint."""
 from __future__ import annotations
 
 from typing import Optional
@@ -27,7 +20,7 @@ router = APIRouter(prefix="/v1/liveness", tags=["liveness"])
 @router.post("/captures")
 async def process_capture(
     metadata: str = Form(...),
-    neutral_frame: UploadFile = File(...),
+    neutral_frame: Optional[UploadFile] = File(None),
     step_frames: Optional[list[UploadFile]] = File(None),
     authorization: str | None = Header(default=None),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
@@ -53,8 +46,8 @@ async def process_capture(
     try:
         if len(step_frames or []) > settings.LIVENESS_MAX_CHALLENGE_FRAMES:
             raise HTTPException(413, "Too many challenge frames")
-        neutral = await read_image(neutral_frame, settings.MAX_IMAGE_BYTES, "Neutral frame")
-        steps, total = [], len(neutral)
+        neutral = await read_image(neutral_frame, settings.MAX_IMAGE_BYTES, "Neutral frame") if neutral_frame else None
+        steps, total = [], len(neutral or b"")
         for f in step_frames or []:
             data = await read_image(f, settings.MAX_IMAGE_BYTES, "Step frame")
             total += len(data)
@@ -62,7 +55,8 @@ async def process_capture(
                 raise HTTPException(413, "Challenge evidence exceeds the upload limit")
             steps.append(data)
     finally:
-        await neutral_frame.close()
+        if neutral_frame:
+            await neutral_frame.close()
         for f in step_frames or []:
             await f.close()
     try:
@@ -80,7 +74,7 @@ async def process_capture(
 
 @router.get("/challenges")
 def list_challenges() -> dict:
-    """Catalogue of challenge types, for client-side instructions and icons."""
+    """List challenge types for client instructions."""
     from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
 
     return {"challenges": list(CHALLENGE_CATALOG.values())}

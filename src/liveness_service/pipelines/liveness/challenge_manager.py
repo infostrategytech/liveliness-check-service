@@ -55,6 +55,19 @@ class LivenessChallengeManager:
     def challenges_for(self, session_id: str) -> Optional[list]:
         return self.store.challenges_for(session_id)
 
+    # Streamed steps: measured as they arrive, kept in the session, used by the final package.
+    def check_step(self, session_id: str, nonce: str, binding: tuple) -> Optional[str]:
+        return self.store.check_open(session_id, nonce, binding)
+
+    def accept_step(self, session_id: str, idx: int, evidence) -> None:
+        self.store.put_step(session_id, idx, evidence)
+
+    def fail_step(self, session_id: str) -> int:
+        return self.store.step_failed(session_id)
+
+    def cached_steps(self, session_id: str) -> dict:
+        return self.store.cached_steps(session_id)
+
     def reject_evidence(self, session_id: str, nonce: str, reason: str, message: str,
                         details: Dict[str, Any], binding: Optional[tuple] = None,
                         mver: str = "liveness_v1.0.0") -> Dict[str, Any]:

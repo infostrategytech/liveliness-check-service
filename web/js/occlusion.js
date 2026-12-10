@@ -1,5 +1,6 @@
 import { IMG, appState, dom, say, setStatus, updateFlags } from "./state.js";
 import { applyPadResult } from "./passive.js";
+import { laplacianVariance, luma, QUALITY_DEFAULTS, qualityFlags } from "./rules.js";
 
 const qualityCanvas = document.createElement("canvas");
 const backendCanvas = document.createElement("canvas");
@@ -77,38 +78,29 @@ export function assessBrowserQuality(source, cropData, box) {
     for (let x = 0; x < 160; x++) {
       if (x >= fL && x < fR && y >= fT && y < fB) continue;
       const i = (y * 160 + x) * 4;
-      bgSum += 0.299 * frameData[i] + 0.587 * frameData[i + 1] + 0.114 * frameData[i + 2];
+      bgSum += luma(frameData[i], frameData[i + 1], frameData[i + 2]);
       bgCnt++;
     }
   }
+  // Use the same quality checks as the server.
   const faceLuma = new Float32Array(IMG * IMG);
+  const m = Math.floor(IMG * 0.15);
   let innerSum = 0, innerCnt = 0;
   for (let y = 0; y < IMG; y++) {
     for (let x = 0; x < IMG; x++) {
       const i = (y * IMG + x) * 4;
-      const luma = 0.299 * cropData.data[i] + 0.587 * cropData.data[i + 1] + 0.114 * cropData.data[i + 2];
-      faceLuma[y * IMG + x] = luma;
-      if (x >= 17 && x < 95 && y >= 17 && y < 95) { innerSum += luma; innerCnt++; }
+      const l = luma(cropData.data[i], cropData.data[i + 1], cropData.data[i + 2]);
+      faceLuma[y * IMG + x] = l;
+      if (x >= m && x < IMG - m && y >= m && y < IMG - m) { innerSum += l; innerCnt++; }
     }
   }
   const faceBrightness = innerSum / Math.max(1, innerCnt);
-  const bgBrightness = bgCnt ? bgSum / bgCnt : faceBrightness;
-  let lapSum = 0, lapSqSum = 0, lapCnt = 0;
-  for (let y = 1; y < IMG - 1; y++) {
-    for (let x = 1; x < IMG - 1; x++) {
-      const i = y * IMG + x;
-      const lap = faceLuma[i - IMG] + faceLuma[i + IMG] + faceLuma[i - 1] + faceLuma[i + 1] - 4 * faceLuma[i];
-      lapSum += lap; lapSqSum += lap * lap; lapCnt++;
-    }
-  }
-  const lapMean = lapSum / Math.max(1, lapCnt);
-  const sharpness = lapSqSum / Math.max(1, lapCnt) - lapMean * lapMean;
-  const flags = [];
-  if (Math.min(box.width, box.height) < 80) flags.push("FACE_TOO_SMALL");
-  if (sharpness < 45) flags.push("IMAGE_BLURRY");
-  if (faceBrightness < 50) flags.push("LOW_LIGHT");
-  else if (faceBrightness > 235) flags.push("OVEREXPOSED");
-  if (bgBrightness - faceBrightness > 70 && faceBrightness < 105) flags.push("EXCESSIVE_BACKLIGHT");
+  const flags = qualityFlags({
+    faceMinSide: Math.min(box.width, box.height),
+    sharpness: laplacianVariance(faceLuma, IMG),
+    faceBrightness,
+    bgBrightness: bgCnt ? bgSum / bgCnt : faceBrightness,
+  }, { ...QUALITY_DEFAULTS, ...(appState.config.quality || {}) });
   return { suitable: flags.length === 0, flags };
 }
 

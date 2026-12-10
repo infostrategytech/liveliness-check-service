@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from liveness_service.api.dependencies import component, require_service_key
 from liveness_service.schemas.face_match import FaceMatchRequest, FaceMatchResponse
 from liveness_service.security.idempotency import IdempotencyConflict
-from liveness_service.services.face_match import InvalidIdPhoto
+from liveness_service.services.face_match import InvalidIdPhoto, ShadowNotAllowed
 
 router = APIRouter(prefix="/v1", tags=["face match"], dependencies=[Depends(require_service_key)])
 
@@ -26,4 +26,6 @@ async def face_match(
         raise HTTPException(409, "Idempotency-Key reused with a different request") from exc
     except InvalidIdPhoto as exc:
         raise HTTPException(422, str(exc)) from exc
+    except ShadowNotAllowed as exc:
+        raise HTTPException(403, str(exc)) from exc
     return outcome.response

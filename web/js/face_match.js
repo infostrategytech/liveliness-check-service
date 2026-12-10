@@ -1,4 +1,4 @@
-// Demo UI for live or uploaded photos compared against an ID photo.
+// Face-match demo for live captures or uploaded selfies.
 const $ = id => document.getElementById(id);
 
 const el = {
@@ -37,7 +37,7 @@ function setMode(mode) {
   refreshButton();
 }
 
-/** Called by the liveness flow when the server confirms a live capture and returns its capture_ref. */
+/** Store a verified live capture for face matching. */
 export function setLiveCapture(result, previewUrl) {
   if (!result?.capture_ref) return;
   state.live = { ref: result.capture_ref, sha: result.capture_sha256, previewUrl };
@@ -110,20 +110,37 @@ function render(data) {
   el.json.textContent = JSON.stringify(r, null, 2);
 }
 
+// Resize large phone photos before upload, preserving EXIF orientation.
+async function shrinkImage(file, maxSide, maxBytes) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { return file; }
+  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  if (scale === 1 && file.size <= maxBytes) { bmp.close?.(); return file; }
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  bmp.close?.();
+  for (const q of [0.92, 0.85, 0.75]) {
+    const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q));
+    if (blob && blob.size <= maxBytes) return blob;
+  }
+  return file;
+}
+
 async function compare() {
   state.busy = true; refreshButton();
   el.compare.textContent = "Comparing...";
-  const form = new FormData();
-  form.append("id_photo", state.idFile, state.idFile.name || "id.jpg");
-  form.append("threshold", el.thr.value);
-  form.append("id_type", el.idType.value);
-  if (state.mode === "live") {
-    form.append("capture_ref", state.live.ref);
-    form.append("capture_sha256", state.live.sha);
-  } else {
-    form.append("selfie", state.selfieFile, state.selfieFile.name || "selfie.jpg");
-  }
   try {
+    const form = new FormData();
+    form.append("id_photo", await shrinkImage(state.idFile, 1024, 1.8 * 1024 * 1024), "id.jpg");
+    form.append("threshold", el.thr.value);
+    form.append("id_type", el.idType.value);
+    if (state.mode === "live") {
+      form.append("capture_ref", state.live.ref);
+      form.append("capture_sha256", state.live.sha);
+    } else {
+      form.append("selfie", await shrinkImage(state.selfieFile, 1600, 8 * 1024 * 1024), "selfie.jpg");
+    }
     const resp = await fetch("/api/demo/face-match", { method: "POST", body: form });
     const data = await resp.json().catch(() => ({}));
     if (resp.status === 404) throw new Error("Demo endpoints are off. Set ENABLE_DEMO_ENDPOINTS=true in .env and restart.");

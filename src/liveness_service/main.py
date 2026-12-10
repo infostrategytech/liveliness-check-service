@@ -1,8 +1,8 @@
 """Application factory. Run with: liveness serve   (or uvicorn liveness_service.main:app)."""
 from __future__ import annotations
 
-import asyncio
 import logging
+import threading
 from contextlib import asynccontextmanager
 from typing import Optional
 from urllib.parse import urlsplit
@@ -60,20 +60,16 @@ def create_app(settings: Optional[Settings] = None, container: Optional[ServiceC
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        stop = asyncio.Event()
-        poll = None
-        try:
-            if settings.ENABLE_REGISTERED_LIVENESS:
-                _check_registered_settings(settings)
-                await run_in_threadpool(container.redis.ping)
-                _ = container.signer, container.capture_store
-                poll = asyncio.create_task(_poll_liveness(container.liveness_callback_worker, stop))
-            yield
-        finally:
-            stop.set()
-            if poll is not None:
-                await poll
-            container.close()
+        if settings.WARMUP_ON_STARTUP:
+            # Keep startup probes responsive while models warm up.
+            threading.Thread(target=container.warmup, name="model-warmup", daemon=True).start()
+        if settings.LIVENESS_EXPIRY_SWEEP_SEC > 0:
+            try:
+                container.session_results.start(settings.LIVENESS_EXPIRY_SWEEP_SEC)
+            except Exception:  # a missing signing key must not stop the service; results stay readable by GET
+                logging.getLogger(__name__).exception("session_result.sweeper_not_started")
+        yield
+        container.close()
 
     app = FastAPI(title=settings.APP_NAME, version=__version__, lifespan=lifespan)
     app.state.container = container

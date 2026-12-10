@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Sequence
 
-from liveness_service.pipelines.liveness.catalog import HEAD_TURN_CHALLENGES
+from liveness_service.pipelines.frame_assessment.head_pose import challenge_pose, estimate_pose_with_quaternion
 
 LEFT_EYE = (33, 160, 158, 133, 153, 144)
 RIGHT_EYE = (362, 385, 387, 263, 373, 380)
@@ -18,38 +18,42 @@ class MovementUnavailable(ValueError):
     """The assessment lacks a measurement required for this challenge."""
 
 
-def measure_movement(assessment: Dict[str, Any], *, require_expressions: bool = True) -> Dict[str, float]:
+def measure_movement(assessment: Dict[str, Any]) -> Dict[str, Any]:
     """One sample for the capture-trace state machine.
 
-    For unmirrored input, MediaPipe's positive camera yaw points toward the user's left.
-    The catalogue uses negative yaw for the user's left.
+    Pose follows challenge_pose: a turn to the user's own left reads negative, looking up reads positive.
+    When 3D landmarks are present, pose and unit quaternion pose_q come from camera-agnostic rigid Procrustes.
     ear, mar and yaw_proxy are geometric diagnostics only; acceptance uses the catalogue metrics.
     """
     pose = assessment.get("head_pose")
     landmarks = assessment.get("landmarks") or {}
     shapes = landmarks.get("blendshapes") or {}
-    if not pose:
-        raise MovementUnavailable("Head pose missing from the frame assessment")
-    has_expressions = all(k in shapes for k in REQUIRED_BLENDSHAPES)
-    if require_expressions and not has_expressions:
-        raise MovementUnavailable("Blendshapes missing from the frame assessment")
+    points = landmarks.get("points") or []
+    if any(k not in shapes for k in REQUIRED_BLENDSHAPES):
+        raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
 
-    sample: Dict[str, float] = {
-        "yaw": -float(pose["yaw"]),
+    pose_q = assessment.get("pose_q")
+    img = assessment.get("image") or {}
+    if len(points) >= 468 and img.get("width") and img.get("height"):
+        try:
+            pose, pose_q = estimate_pose_with_quaternion(points, img["width"], img["height"])
+        except ValueError:
+            pass
+    if not pose:
+        raise MovementUnavailable("Head pose or blendshapes missing from the frame assessment")
+
+    p = challenge_pose(pose)
+    sample: Dict[str, Any] = {
+        "yaw": p["yaw"],
         "yaw_camera": float(pose["yaw"]),
-        "pitch": float(pose["pitch"]),
-        "roll": float(pose.get("roll", 0.0)),
+        "pitch": p["pitch"],
+        "roll": p["roll"],
         "face_count": int(assessment.get("face_count") or 0),
     }
-    if has_expressions:
-        sample.update(
-            smile=(shapes["mouthSmileLeft"] + shapes["mouthSmileRight"]) / 2,
-            blink=min(shapes["eyeBlinkLeft"], shapes["eyeBlinkRight"]),
-            jaw_open=shapes["jawOpen"],
-        )
-    points = landmarks.get("points") or []
+    if pose_q is not None:
+        sample["pose_q"] = pose_q
     if len(points) >= 468:
-        sample.update(_geometry(points, assessment["image"]["width"], assessment["image"]["height"]))
+        sample.update(_geometry(points, img["width"], img["height"]))
     return sample
 
 

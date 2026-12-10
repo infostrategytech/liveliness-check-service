@@ -6,6 +6,7 @@
     liveness evaluate pad --samples CSV --data-root DIR
     liveness gates REPORT.json
     liveness drift [--task face_match|liveness] [--reference-days 28] [--current-days 7]
+    liveness calibrate quality --data DIR --labels CSV [--target-frr 0.02] [--write]
     liveness init-secrets                           create local signing key, encryption key and API key
 """
 from __future__ import annotations
@@ -40,7 +41,7 @@ def _cmd_models(args) -> int:
                   f"{'pinned' if spec.sha256 else 'unpinned':9} {spec.license}"
                   f"{'' if spec.commercial_use else '  [non-commercial]'}")
         return 0
-    fetcher = ModelFetcher(registry, s.MODEL_REGISTRY_PATH)
+    fetcher = ModelFetcher(registry, s.MODEL_REGISTRY_PATH, model_store_url=s.MODEL_STORE_URL or None)
     results = fetcher.run(keys=args.only, download=args.action in ("fetch", "pin"), pin=args.action == "pin",
                           skip_unavailable=args.action == "fetch")
     bad = 0
@@ -108,6 +109,64 @@ def _cmd_drift(args) -> int:
     return 1 if report.level == "alert" else 0
 
 
+def measure_quality(images, detector):
+    """Quality metrics for each labelled image. Yields (row, metrics or None when the face is not found once)."""
+    import numpy as np
+
+    from liveness_service.core.image import load_rgb_image
+    from liveness_service.core.types import QualityConfig
+    from liveness_service.pipelines.quality.assessor import assess_quality
+
+    for row, path in images:
+        try:
+            img = load_rgb_image(path)
+        except Exception:  # unreadable file: counted, not fatal
+            yield row, None
+            continue
+        faces = detector.detect(np.asarray(img, dtype=np.uint8))
+        yield row, (assess_quality(img, faces[0].box, QualityConfig()) if len(faces) == 1 else None)
+
+
+def _cmd_calibrate(args) -> int:
+    from liveness_service.api.container import ServiceContainer
+    from liveness_service.evaluation.calibration import calibrate_quality, read_labels, write_thresholds
+
+    s = get_settings()
+    rows = read_labels(args.labels)
+    images = [(r, args.data / r["file"]) for r in rows]
+    records, unusable = [], 0
+    detector = ServiceContainer(s).face_detector
+    for row, metrics in measure_quality(images, detector):
+        if metrics is None:
+            unusable += 1
+            continue
+        records.append({**row, "metrics": metrics})
+    report = calibrate_quality(records, target_frr=args.target_frr, base=s.quality)
+    if unusable:
+        report.warnings.append(f"{unusable} image(s) skipped: unreadable, or not exactly one face found.")
+
+    print(f"{'rule':22} {'previous':>9} {'new':>9} {'good FRR':>9} {'defect':>12} {'caught':>7}")
+    for r in report.rules:
+        caught = "n/a" if r["defect_caught"] is None else f"{r['defect_caught']:.1%}"
+        print(f"{r['rule']:22} {r['previous']:>9} {r['threshold']:>9} {r['good_frr']:>9.1%} "
+              f"{r['defect_label'] + ' (' + str(r['defect_n']) + ')':>12} {caught:>7}")
+    print("\nFalse rejects of good frames by group:")
+    for g in report.groups:
+        print(f"  {g['group']:20} n={g['good_n']:<6} FRR={g['frr']:.1%}{'  <-- review' if g['flagged'] else ''}")
+    for w in report.warnings:
+        print("WARNING:", w)
+
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+    print(f"\nReport: {args.report}")
+    if args.write:
+        write_thresholds(report, s.QUALITY_THRESHOLDS_PATH)
+        print(f"Thresholds written to {s.QUALITY_THRESHOLDS_PATH}; restart the service to use them.")
+    else:
+        print("Dry run. Add --write to save these thresholds.")
+    return 0
+
+
 def _cmd_init_secrets(args) -> int:
     from cryptography.fernet import Fernet
 
@@ -124,19 +183,39 @@ def _cmd_init_secrets(args) -> int:
         print(f"{env_path} exists; signing key at {key_path}. Use --force to rewrite .env.")
         return 0
     api_key = secrets.token_urlsafe(32)
-    env_path.write_text("\n".join([
-        "ENVIRONMENT=development",
-        "LOG_LEVEL=INFO",
-        "ENABLE_LOCAL_CAPTURE_API=true",
-        "ENABLE_DEMO_ENDPOINTS=true",
-        "LIVENESS_STEP_UP_RATE=1.0",
-        f"SERVICE_API_KEYS={api_key}",
-        "RESULT_SIGNING_ALG=ES256",
-        f"RESULT_SIGNING_KEY_PATH={key_path.as_posix()}",
-        f"CAPTURE_ENCRYPTION_KEY={Fernet.generate_key().decode()}",
-        "",
-    ]))
+    values = {
+        "SERVICE_API_KEYS": api_key,
+        "CMS_API_KEYS": secrets.token_urlsafe(32),
+        "RESULT_SIGNING_KEY_PATH": key_path.as_posix(),
+        "CAPTURE_ENCRYPTION_KEY": Fernet.generate_key().decode(),
+        "ENABLE_DEMO_ENDPOINTS": "true",
+    }
+    example = s.PROJECT_ROOT / ".env.example"
+    lines = example.read_text().splitlines() if example.exists() else ["ENVIRONMENT=development"]
+    out, seen = [], set()
+    for line in lines:
+        name = line.split("=", 1)[0]
+        if line.startswith("# Copy this file"):
+            line = "# Local development settings. Do not commit."
+        elif "=" in line and not line.startswith("#") and name in values:
+            line, _ = f"{name}={values[name]}", seen.add(name)
+        out.append(line)
+    out += [f"{k}={v}" for k, v in values.items() if k not in seen]
+    env_path.write_text("\n".join(out) + "\n")
     print(f"Wrote {env_path} and {key_path}.\nService API key for X-Service-Key: {api_key}")
+    return 0
+
+
+def _cmd_captures(args) -> int:
+    from liveness_service.storage.capture_store import build_capture_store
+
+    s = get_settings()
+    store = build_capture_store(s)
+    if args.action == "rotate-key":
+        print(f"Re-encrypted {store.rotate_keys()} captures with the first CAPTURE_ENCRYPTION_KEY.")
+    else:
+        print(f"Deleted {store.purge(s.CAPTURE_RETENTION_DAYS * 86400)} captures older than "
+              f"{s.CAPTURE_RETENTION_DAYS} days.")
     return 0
 
 
@@ -177,6 +256,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--current-days", type=float, default=7)
     sp.add_argument("--model-version")
     sp.set_defaults(func=_cmd_drift)
+
+    sp = sub.add_parser("calibrate", help="set quality-gate thresholds from labelled captures")
+    cal = sp.add_subparsers(dest="target", required=True)
+    q = cal.add_parser("quality")
+    q.add_argument("--data", type=Path, required=True, help="folder with the capture images")
+    q.add_argument("--labels", type=Path, required=True, help="CSV: file,label[,group]")
+    q.add_argument("--target-frr", type=float, default=0.02, help="share of good frames the gate may reject")
+    q.add_argument("--report", type=Path, default=Path("artifacts/reports/quality_calibration.json"))
+    q.add_argument("--write", action="store_true", help="save to configs/quality_thresholds.yaml")
+    sp.set_defaults(func=_cmd_calibrate)
+
+    sp = sub.add_parser("captures", help="stored captures: re-encrypt with the new key, or purge past retention")
+    sp.add_argument("action", choices=["rotate-key", "purge"])
+    sp.set_defaults(func=_cmd_captures)
 
     sp = sub.add_parser("init-secrets", help="create local .env, signing key, encryption key and API key")
     sp.add_argument("--force", action="store_true")

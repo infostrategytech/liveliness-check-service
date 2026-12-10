@@ -1,8 +1,4 @@
-"""Face positioning checks for a camera frame.
-
-The face ratio is measured against the shorter image side, so the same thresholds hold for portrait phones,
-landscape webcams and tablets alike.
-"""
+"""Check face size and position within a camera frame."""
 from __future__ import annotations
 
 import math
@@ -14,7 +10,7 @@ class PositioningConfig:
     min_ratio: float = 0.25
     max_ratio: float = 0.75
     center_tolerance: float = 0.15
-    min_face_px: float = 150.0
+    min_face_px: float = 112.0
     edge_margin: float = 0.02
 
 
@@ -40,7 +36,7 @@ def assess_position(box, width, height, config: PositioningConfig = DEFAULT_POSI
 
 
 def positioning_metrics(box, width, height, config: PositioningConfig = DEFAULT_POSITIONING) -> dict:
-    """Measured values next to the thresholds, so a client or a log line shows why a frame was rejected."""
+    """Return measured position values and the thresholds used."""
     short = min(width, height)
     return {
         'face_ratio': round(box.width / short, 4) if short > 0 else None,
