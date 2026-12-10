@@ -4,6 +4,68 @@ In-house liveness check and 1:1 facial verification for iRecharge and Accelerate
 ONNX Runtime and MediaPipe, packaged as `liveness_service`, with model registry, evaluation, release gates and
 monitoring built in.
 
+## Production setup
+
+For container deployments, the repository's Dockerfile starts `liveness serve --host 0.0.0.0 --port 8000` as UID `10001`. Use the CPU runtime provided by the image.
+
+Provision private Redis with persistence and enough capacity to retain session and callback data. Use a dedicated database or service for this workload, a namespace per environment, and a policy that preserves keys under memory pressure. Keep the Redis URL in the deployment's secret configuration.
+
+### Option A. Deploy with the existing Dockerfile
+
+On a Linux host with ingress on the same machine, create the capture and artifact directories, then start the container. Populate the mounted secrets directory before starting it and grant UID `10001` read access to the key file and traversal access to the directory. Keep the signing and encryption keys stable across container restarts.
+
+```bash
+sudo install -d -m 0750 -o 10001 -g 10001 \
+  /opt/liveness/data/captures /opt/liveness/data/artifacts
+
+docker run -d --name liveness-service --restart unless-stopped \
+  --env-file /opt/liveness/runtime/app.env \
+  --mount type=bind,src=/opt/liveness/data/captures,dst=/srv/captures \
+  --mount type=bind,src=/opt/liveness/data/artifacts,dst=/srv/artifacts \
+  --mount type=bind,src=/opt/liveness/runtime/secrets,dst=/run/secrets/liveness,readonly \
+  -p 127.0.0.1:8000:8000 \
+  liveness-service:staging
+```
+
+### Environment variables
+
+```dotenv
+ENVIRONMENT=staging/dev                 # or production
+LOG_JSON=true
+REDIS_URL=rediss://...                   # ai-lab-liveness-redis-{env}
+CAPTURE_STORE_BACKEND=s3
+CAPTURE_S3_BUCKET=irecharge-ai-lab-liveness-captures-{env}
+CAPTURE_S3_KMS_KEY_ID=alias/ai-lab-liveness-{env}
+CAPTURE_RETENTION_DAYS=30
+PREDICTION_LOG_PATH=-                    # decision log to CloudWatch
+CAPTURE_AUDIT_LOG_PATH=-                 # audit log to CloudWatch
+LIVENESS_RESULT_CALLBACK_URL=            # from Backend
+```
+
+### Secrets Manager
+
+Use the secrets under `ai-lab/liveness/{env}/`.
+
+| Secret | Environment variable |
+| --- | --- |
+| `service-api-keys` | `SERVICE_API_KEYS` |
+| `cms-api-keys` | `CMS_API_KEYS` |
+| `capture-encryption-keys` | `CAPTURE_ENCRYPTION_KEY` |
+| `callback-key` | `LIVENESS_RESULT_CALLBACK_KEY` |
+| `result-signing-key` | `RESULT_SIGNING_PRIVATE_KEY` |
+
+The AI Lab will generate the keys and hand them over.
+
+### Logs
+
+The container emits decision and audit logs as JSON lines to `/ai-lab/liveness-service/{env}`. Export the audit records (`"task":"capture_access"`) to `irecharge-ai-lab-liveness-audit-{env}`.
+
+### Scheduled jobs
+
+Run `liveness captures purge` once a day as a backup to the bucket's lifecycle rule.
+
+Rotate keys manually. Put the new key first in `capture-encryption-keys`, run `liveness captures rotate-key`, then remove the old key.
+
 ## Quick start (local, no Docker)
 
 ```powershell
