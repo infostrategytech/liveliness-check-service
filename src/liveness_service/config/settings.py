@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     QUALITY_THRESHOLDS_PATH: Path = PROJECT_ROOT / "configs" / "quality_thresholds.yaml"
     WEB_DIR: Path = PROJECT_ROOT / "web"
     ARTIFACTS_DIR: Path = PROJECT_ROOT / "artifacts"
+    MODEL_STORE_URL: str = ""  # Base URL for in-house model files.
     ONNX_PROVIDERS: str = "CPUExecutionProvider"  # comma-separated, in priority order
 
     # Frame assessment

@@ -41,7 +41,7 @@ def _cmd_models(args) -> int:
                   f"{'pinned' if spec.sha256 else 'unpinned':9} {spec.license}"
                   f"{'' if spec.commercial_use else '  [non-commercial]'}")
         return 0
-    fetcher = ModelFetcher(registry, s.MODEL_REGISTRY_PATH)
+    fetcher = ModelFetcher(registry, s.MODEL_REGISTRY_PATH, model_store_url=s.MODEL_STORE_URL or None)
     results = fetcher.run(keys=args.only, download=args.action in ("fetch", "pin"), pin=args.action == "pin",
                           skip_unavailable=args.action == "fetch")
     bad = 0
@@ -183,18 +183,25 @@ def _cmd_init_secrets(args) -> int:
         print(f"{env_path} exists; signing key at {key_path}. Use --force to rewrite .env.")
         return 0
     api_key = secrets.token_urlsafe(32)
-    env_path.write_text("\n".join([
-        "ENVIRONMENT=development",
-        "LOG_LEVEL=INFO",
-        "ENABLE_LOCAL_CAPTURE_API=true",
-        "ENABLE_DEMO_ENDPOINTS=true",
-        "LIVENESS_STEP_UP_RATE=1.0",
-        f"SERVICE_API_KEYS={api_key}",
-        "RESULT_SIGNING_ALG=ES256",
-        f"RESULT_SIGNING_KEY_PATH={key_path.as_posix()}",
-        f"CAPTURE_ENCRYPTION_KEY={Fernet.generate_key().decode()}",
-        "",
-    ]))
+    values = {
+        "SERVICE_API_KEYS": api_key,
+        "CMS_API_KEYS": secrets.token_urlsafe(32),
+        "RESULT_SIGNING_KEY_PATH": key_path.as_posix(),
+        "CAPTURE_ENCRYPTION_KEY": Fernet.generate_key().decode(),
+        "ENABLE_DEMO_ENDPOINTS": "true",
+    }
+    example = s.PROJECT_ROOT / ".env.example"
+    lines = example.read_text().splitlines() if example.exists() else ["ENVIRONMENT=development"]
+    out, seen = [], set()
+    for line in lines:
+        name = line.split("=", 1)[0]
+        if line.startswith("# Copy this file"):
+            line = "# Local development settings. Do not commit."
+        elif "=" in line and not line.startswith("#") and name in values:
+            line, _ = f"{name}={values[name]}", seen.add(name)
+        out.append(line)
+    out += [f"{k}={v}" for k, v in values.items() if k not in seen]
+    env_path.write_text("\n".join(out) + "\n")
     print(f"Wrote {env_path} and {key_path}.\nService API key for X-Service-Key: {api_key}")
     return 0
 
