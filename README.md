@@ -1,4 +1,4 @@
-# Liveness Check Service
+﻿# Liveness Check Service
 
 In-house liveness check and 1:1 facial verification for iRecharge and Accelerate KYC. A FastAPI service on
 ONNX Runtime and MediaPipe, packaged as `liveness_service`, with model registry, evaluation, release gates and
@@ -10,22 +10,64 @@ For container deployments, the repository's Dockerfile starts `liveness serve --
 
 Provision private Redis with persistence and enough capacity to retain session and callback data. Use a dedicated database or service for this workload, a namespace per environment, and a policy that preserves keys under memory pressure. Keep the Redis URL in the deployment's secret configuration.
 
-### Option A. Deploy with the existing Dockerfile
+### Deploy with the existing Dockerfile
 
-On a Linux host with ingress on the same machine, create the capture and artifact directories, then start the container. Populate the mounted secrets directory before starting it and grant UID `10001` read access to the key file and traversal access to the directory. Keep the signing and encryption keys stable across container restarts.
+Deploy the liveness service using the `Dockerfile` in the repository root. 
 
-```bash
-sudo install -d -m 0750 -o 10001 -g 10001 \
-  /opt/liveness/data/captures /opt/liveness/data/artifacts
+The build runs `pip install .` to install the service and its Python dependencies from
+`pyproject.toml`. The commands below assume a single Linux host with the ingress proxy on the
+same machine.
 
-docker run -d --name liveness-service --restart unless-stopped \
-  --env-file /opt/liveness/runtime/app.env \
-  --mount type=bind,src=/opt/liveness/data/captures,dst=/srv/captures \
-  --mount type=bind,src=/opt/liveness/data/artifacts,dst=/srv/artifacts \
-  --mount type=bind,src=/opt/liveness/runtime/secrets,dst=/run/secrets/liveness,readonly \
-  -p 127.0.0.1:8000:8000 \
-  liveness-service:staging
-```
+1. **Prepare and build the image.** Check out the release commit. Add `redis` and `httpx` to
+   `[project].dependencies` in `pyproject.toml` if they are missing. Stage the approved model files
+   and the occlusion thresholds file in `models/`. Use `configs/models.yaml` for the expected
+   filenames. The Dockerfile copies the models into the image and runs `liveness models verify`
+   during the build. Run these commands from the repository root.
+
+   ```bash
+   image="liveness-service:$(git rev-parse --short HEAD)"
+   docker build -t "$image" .
+   ```
+
+2. **Prepare persistent storage.** Create `/opt/liveness/captures`, `/opt/liveness/artifacts`, and
+   `/opt/liveness/secrets` on the host. The container's UID `10001` needs read, write, and
+   traversal access to the capture and artifact directories. The service stores encrypted captures
+   and decision logs in these mounts across container replacements.
+
+3. **Configure the runtime.** Create the protected file `/opt/liveness/deploy.env` using the example
+   below. Put the approved ES256 signing key at
+   `/opt/liveness/secrets/result-signing.pem`. Grant UID `10001` read access to the key and
+   traversal access to the secrets directory. The container mounts that directory read-only.
+   Keep the signing key and capture encryption key stable across restarts and redeployments.
+
+4. **Start the container.** Use the same image tag as in the build. The port binding makes the
+   service available to the ingress proxy on the same host.
+
+   ```bash
+   docker run -d \
+     --name liveness-service \
+     --restart unless-stopped \
+     --env-file /opt/liveness/deploy.env \
+     --publish 127.0.0.1:8000:8000 \
+     --mount type=bind,src=/opt/liveness/captures,dst=/srv/captures \
+     --mount type=bind,src=/opt/liveness/artifacts,dst=/srv/artifacts \
+     --mount type=bind,src=/opt/liveness/secrets,dst=/srv/secrets,readonly \
+     "$image"
+   ```
+
+5. **Verify the deployment before routing traffic.** Run the health check and review the component statuses in the response.
+
+   ```bash
+   curl -fsS http://127.0.0.1:8000/api/health
+   ```
+
+   Check the container logs for startup errors.
+
+   ```bash
+   docker logs liveness-service
+   ```
+
+   Then point the ingress proxy at `http://127.0.0.1:8000` and verify the service through its HTTPS endpoint.
 
 ### Environment variables
 
@@ -45,6 +87,7 @@ LIVENESS_RESULT_CALLBACK_URL=            # from Backend
 ### Secrets Manager
 
 Use the secrets under `ai-lab/liveness/{env}/`.
+These are the envs which will be shared with the platform team.
 
 | Secret | Environment variable |
 | --- | --- |
@@ -166,20 +209,9 @@ far more than the rest. `--write` saves `configs/quality_thresholds.yaml`; the s
 browser guide all pick it up after a restart. Every liveness decision also logs its quality metrics (numbers only),
 so the prediction log can feed the next calibration.
 
-### Browser and server rules stay in step
 
-The browser re-implements the positioning and quality rules for live guidance (`web/js/rules.js`).
-`tests/parity/rule_cases.json` holds inputs with the Python answers; `tests/js/rules.test.mjs` checks the
-browser code against it, and pytest runs that check whenever Node is installed. After changing a rule or a
-default, run `python -m tests.parity.generate_cases`, then update `rules.js` until `node --test
-tests/js/rules.test.mjs` passes. CI needs Node for this check.
+### Still to do before production
 
-Biometric data never goes into git. Version evaluation sets with DVC on the team bucket
-(`pip install -e ".[mlops]"`).
-
-## Still to do before production
-
-- Commercially licensed face embedding model (the registered baseline is research-only).
-- Redis-backed session, nonce and idempotency stores for more than one worker.
-- Object-store capture adapter agreed with the Backend; session-token auth on `/v1/liveness/captures`.
-- Threshold calibration of PAD and face match on consented local data.
+A commercially licensed face embedding model (the registered baseline is research-only).
+Session-token auth on /v1/liveness/captures.
+Threshold calibration of PAD and face match on consented local data.
