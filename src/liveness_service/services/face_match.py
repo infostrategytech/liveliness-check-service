@@ -10,10 +10,13 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
+from botocore.exceptions import BotoCoreError, ClientError
+
+from liveness_service.core.exceptions import ModelUnavailableError
 from liveness_service.monitoring.recorder import DecisionRecorder
 from liveness_service.pipelines.face_match.pipeline import FaceMatchPipeline
 from liveness_service.pipelines.face_match.types import FaceMatchResult, ImageQuality, MatchReason
-from liveness_service.schemas.face_match import FaceMatchRequest
+from liveness_service.schemas.face_match import FaceMatchRequest, FaceMatchResponse
 from liveness_service.security.idempotency import IdempotencyStore, fingerprint
 from liveness_service.security.signing import ResultSigner
 from liveness_service.storage.capture_store import CaptureIntegrityError, CaptureNotFound, CaptureStore
@@ -23,6 +26,10 @@ logger = logging.getLogger(__name__)
 
 class InvalidIdPhoto(ValueError):
     """The ID photo field is too large or not valid base64."""
+
+
+class ModelThresholdConflict(ValueError):
+    """The request expects a different deployed model or approved threshold."""
 
 
 class ShadowNotAllowed(ValueError):
@@ -39,18 +46,16 @@ class FaceMatchOutcome:
 def quality_out(q: Optional[ImageQuality]) -> Optional[dict]:
     if q is None:
         return None
-    out: dict = {"ok": q.ok}
-    if q.issue:
-        out["sub_reason"] = q.issue.value
-    if q.notes:
-        out["note"] = ",".join(q.notes)
-    return out
+    return {"ok": q.ok, "sub_reason": q.issue.value if q.issue else None,
+            "note": ",".join(q.notes) if q.notes else None}
 
 
 class FaceMatchService:
     def __init__(self, pipeline: FaceMatchPipeline, store: CaptureStore, signer: ResultSigner,
                  idempotency: IdempotencyStore, recorder: DecisionRecorder, max_id_photo_bytes: int,
-                 shadow_enabled: bool = False, max_selfie_bytes: int = 10 * 1024 * 1024):
+                 shadow_enabled: bool = False, max_selfie_bytes: int = 10 * 1024 * 1024,
+                 threshold_version: str = "", release_threshold: float | None = None,
+                 release_model_version: str = ""):
         self.pipeline = pipeline
         self.store = store
         self.signer = signer
@@ -59,6 +64,13 @@ class FaceMatchService:
         self.max_id_photo_bytes = max_id_photo_bytes
         self.shadow_enabled = shadow_enabled
         self.max_selfie_bytes = max_selfie_bytes
+        pin = (bool(threshold_version), release_threshold is not None, bool(release_model_version))
+        if any(pin) and not all(pin):
+            raise ValueError("Configure the face-match release model, threshold and threshold version together")
+        if release_model_version and release_model_version != pipeline.model_version:
+            raise ModelUnavailableError("Loaded face-match model does not match the approved threshold release")
+        self.threshold_version = threshold_version
+        self.release_threshold = release_threshold
 
     @staticmethod
     def _decode(b64: str, limit: int, field: str) -> bytes:
@@ -84,11 +96,37 @@ class FaceMatchService:
         if req.shadow and not self.shadow_enabled:
             raise ShadowNotAllowed("Shadow mode is not enabled")
         key = idempotency_key or req.request_id
-        fp = fingerprint(req.model_dump(mode="json"))
-        cached = self.idempotency.get(key, fp)
-        if cached is not None:
-            return FaceMatchOutcome(cached, None, cached=True)
+        # Preserve fingerprints from earlier versions when the optional model pin is absent.
+        body = req.model_dump(mode="json")
+        if req.expected_model_version is None:
+            body.pop("expected_model_version")
+        fp = fingerprint(body)
+        reservation = self.idempotency.reserve(key, fp)
+        if reservation.response is not None:
+            return FaceMatchOutcome(self._signed(reservation.response), None, cached=True)
+        owner = reservation.owner
+        assert owner is not None
+        try:
+            if req.expected_model_version and req.expected_model_version != self.pipeline.model_version:
+                raise ModelThresholdConflict("Requested model version is unavailable")
+            if not req.shadow and self.threshold_version and (
+                req.threshold_version != self.threshold_version or req.threshold != self.release_threshold
+            ):
+                raise ModelThresholdConflict("Threshold or threshold version is incompatible with the active model")
+            outcome = self._compare(req)
+            if outcome.response["status"] == "COMPLETED":
+                payload = {k: v for k, v in outcome.response.items() if k != "signature"}
+                self.idempotency.complete(key, fp, owner, payload)
+            return outcome
+        finally:
+            self.idempotency.release(key, fp, owner)
 
+    def _signed(self, payload: dict) -> dict:
+        # Older entries may include a signature or omit nullable response fields.
+        body = FaceMatchResponse.model_validate({**payload, "signature": ""}).model_dump(exclude={"signature"})
+        return {**body, "signature": self.signer.sign(body)}
+
+    def _compare(self, req: FaceMatchRequest) -> FaceMatchOutcome:
         id_photo = self._decode_id_photo(req.id_document.photo_base64)
         shadow_selfie = (self._decode(req.selfie_base64, self.max_selfie_bytes, "selfie_base64")
                          if req.selfie_base64 is not None else None)
@@ -101,6 +139,9 @@ class FaceMatchService:
         except CaptureIntegrityError:
             logger.warning("face_match.capture_integrity_failed", extra={"kyc_session_id": req.kyc_session_id})
             result = self._tech_error(req.threshold, "capture_integrity_failed")
+        except (OSError, BotoCoreError, ClientError):
+            logger.warning("face_match.capture_storage_unavailable")
+            result = self._tech_error(req.threshold, "capture_storage_unavailable")
 
         self.recorder.face_match(result, {
             "request_id": req.request_id, "kyc_session_id": req.kyc_session_id, "id_type": req.id_document.type,
@@ -119,7 +160,4 @@ class FaceMatchService:
             "model_version": result.model_version,
             "shadow": req.shadow,  # shadow results are for comparison only and must not drive a KYC decision
         }
-        response = {**payload, "signature": self.signer.sign(payload)}
-        if result.status == "COMPLETED":  # errors are not cached so a retry can succeed
-            self.idempotency.put(key, fp, response)
-        return FaceMatchOutcome(response, result)
+        return FaceMatchOutcome(self._signed(payload), result)

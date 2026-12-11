@@ -7,25 +7,27 @@ import logging
 import httpx
 from redis.exceptions import WatchError
 
-from liveness_service.services.registered_liveness import CALLBACK_WINDOW, utc_timestamp
+from liveness_service.services.registered_liveness import CALLBACK_WINDOW, redis_text, utc_timestamp
 
 logger = logging.getLogger(__name__)
 LEASE_SECONDS = 60
 
 
 class LivenessCallbackWorker:
-    def __init__(self, registered, signer, url: str, client: httpx.Client | None = None):
+    def __init__(self, registered, signer, url: str, client: httpx.Client | None = None, callback_key: str | None = None):
         self.registered = registered
         self.redis = registered.redis
         self.signer = signer
         self.url = url
         self.client = client or httpx.Client(timeout=5, follow_redirects=False)
+        self.callback_key = callback_key
 
     def tick(self) -> None:
         self.registered.expire_due()
         for event_id in self.redis.zrangebyscore(
             self.registered.outbox, "-inf", self.registered.clock(), start=0, num=5,
         ):
+            event_id = redis_text(event_id)
             event = self._claim(event_id)
             if event:
                 self._deliver(event_id, event)
@@ -67,6 +69,8 @@ class LivenessCallbackWorker:
             "X-Timestamp": utc_timestamp(delivered_at),
             "X-Signature": signature,
         }
+        if self.callback_key:
+            headers["X-Service-Key"] = self.callback_key
         delivered = False
         try:
             response = self.client.post(self.url, json={**body, "signature": signature}, headers=headers)

@@ -51,6 +51,13 @@ def _cmd_models(args) -> int:
     return 1 if bad else 0
 
 
+def _candidate_threshold(value: str) -> float:
+    threshold = float(value)
+    if not -1 <= threshold <= 1:
+        raise argparse.ArgumentTypeError("Candidate threshold must be between -1 and 1")
+    return threshold
+
+
 def _cmd_evaluate(args) -> int:
     import yaml
 
@@ -64,7 +71,7 @@ def _cmd_evaluate(args) -> int:
     if args.task == "face-match":
         ev = FaceMatchEvaluator(container.face_match, gates["face_match"], s.PROJECT_ROOT)
         scored = ev.score(ev.load_pairs(args.pairs), args.data_root)
-        report = ev.report(scored)
+        report = ev.report(scored, args.candidate_threshold or [0.40])
         out = writer.write("face_match", report["model_version"], report, ev.to_markdown(report), scored)
     else:
         ev = PadEvaluator(container.pad_model, gates["pad"], s.PROJECT_ROOT)
@@ -238,6 +245,8 @@ def build_parser() -> argparse.ArgumentParser:
     ev = sp.add_subparsers(dest="task", required=True)
     fm = ev.add_parser("face-match")
     fm.add_argument("--pairs", type=Path, required=True)
+    fm.add_argument("--candidate-threshold", type=_candidate_threshold, action="append",
+                    help="Evaluate an acceptance threshold; repeat for multiple candidates (default: 0.40)")
     fm.add_argument("--data-root", type=Path, required=True)
     fm.add_argument("--mlflow", action="store_true")
     pad = ev.add_parser("pad")

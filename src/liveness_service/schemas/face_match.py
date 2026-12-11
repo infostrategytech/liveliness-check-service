@@ -22,6 +22,7 @@ class FaceMatchRequest(BaseModel):
     id_document: IdDocument
     threshold: float = Field(ge=-1.0, le=1.0)
     threshold_version: str = Field(min_length=1, max_length=64)
+    expected_model_version: Optional[str] = Field(default=None, min_length=1, max_length=128)
     # Shadow mode only: the selfie itself instead of a capture_ref, e.g. the image the current provider checked.
     shadow: bool = False
     selfie_base64: Optional[str] = Field(default=None, description="Allowed only with shadow=true")
