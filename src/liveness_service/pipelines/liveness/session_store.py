@@ -5,7 +5,6 @@ import secrets
 import threading
 import time
 from collections import deque
-from dataclasses import asdict
 from typing import Any, Deque, Dict, List, Optional, Sequence, Tuple
 
 from liveness_service.core.types import ChallengeSession
@@ -70,10 +69,11 @@ class InMemorySessionStore:
     and is what runs with more than one worker or replica."""
 
     def __init__(self, num_challenges: int = 3, session_ttl_sec: int = 600, max_attempts: int = 3,
-                 retain_sec: int = 3600):
+                 retain_sec: int = 3600, deadline: float | None = None):
         self.num_challenges = max(1, min(num_challenges, len(CHALLENGE_CATALOG)))
         self.session_ttl_sec = session_ttl_sec
         self.max_attempts = max_attempts
+        self.deadline = deadline
         self.retain_sec = retain_sec  # how long a finished or expired session stays readable after expiry
         self._reported: set = set()
         self._lock = threading.RLock()
@@ -116,14 +116,22 @@ class InMemorySessionStore:
     def restore(self, challenge: dict | None, replay: dict) -> None:
         """Load challenge and replay state into a fresh, request-local verifier."""
         if challenge is not None:
-            session = ChallengeSession(**challenge)
+            import json
+
+            from liveness_service.pipelines.liveness.redis_session_store import load_session
+
+            session = load_session(json.dumps(challenge))
             self._sessions[session.session_id] = session
         self._recent_sha256.extend(tuple(pair) for pair in replay.get("sha256", []))
         self._recent_dhashes.extend(tuple(pair) for pair in replay.get("dhash", []))
 
     def snapshot(self, session_id: str | None) -> tuple[dict | None, dict]:
         session = self._sessions.get(session_id) if session_id else None
-        return (asdict(session) if session else None,
+        import json
+
+        from liveness_service.pipelines.liveness.redis_session_store import dump_session
+
+        return (json.loads(dump_session(session)) if session else None,
                 {"sha256": list(self._recent_sha256), "dhash": list(self._recent_dhashes)})
 
     def bind(self, session_id: str, kyc_session_id: str, capture_sha256: str) -> bool:

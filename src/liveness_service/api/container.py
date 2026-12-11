@@ -5,8 +5,6 @@ import logging
 from threading import RLock
 from typing import Any, Callable, Dict, Optional
 
-from redis import Redis
-
 from liveness_service.config.settings import Settings
 from liveness_service.core.exceptions import ModelUnavailableError
 from liveness_service.inference.face_detector import FaceDetector
@@ -27,9 +25,12 @@ from liveness_service.pipelines.liveness.session_store import InMemorySessionSto
 from liveness_service.registry.model_registry import ModelRegistry, ModelRegistryError
 from liveness_service.security.auth import ServiceKeyAuthenticator
 from liveness_service.security.idempotency import InMemoryIdempotencyStore, RedisIdempotencyStore
+from liveness_service.security.session_token import SessionTokenVerifier
 from liveness_service.security.signing import build_signer
 from liveness_service.services.face_match import FaceMatchService
 from liveness_service.services.liveness import ActiveEvidencePolicy, LivenessService
+from liveness_service.services.liveness_callbacks import LivenessCallbackWorker
+from liveness_service.services.registered_liveness import RegisteredLiveness
 from liveness_service.services.session_results import SessionResultReporter
 from liveness_service.storage.capture_store import CaptureStore, build_capture_store
 
@@ -139,9 +140,15 @@ class ServiceContainer:
 
     @property
     def face_match(self) -> FaceMatchPipeline:
-        return self._get("face_match", lambda: FaceMatchPipeline(
-            MediaPipeFaceLocator(self.face_landmarker), self.face_embedder,
-            inconclusive_margin=self.settings.FACE_MATCH_INCONCLUSIVE_MARGIN))
+        def build():
+            embedder = self.face_embedder
+            approved = self.settings.FACE_MATCH_RELEASE_MODEL_VERSION
+            if approved and embedder.model_version != approved:
+                raise ModelUnavailableError("Loaded face-match model does not match the approved threshold release")
+            return FaceMatchPipeline(MediaPipeFaceLocator(self.face_landmarker), embedder,
+                                     inconclusive_margin=self.settings.FACE_MATCH_INCONCLUSIVE_MARGIN)
+
+        return self._get("face_match", build)
 
     @property
     def evidence_builder(self) -> ServerEvidenceBuilder:
@@ -165,7 +172,10 @@ class ServiceContainer:
         return self._get("face_match_service", lambda: FaceMatchService(
             self.face_match, self.capture_store, self.signer, self.idempotency, self.recorder,
             self.settings.FACE_MATCH_MAX_ID_PHOTO_BYTES, shadow_enabled=self.settings.FACE_MATCH_SHADOW_ENABLED,
-            max_selfie_bytes=self.settings.MAX_IMAGE_BYTES))
+            max_selfie_bytes=self.settings.MAX_IMAGE_BYTES,
+            threshold_version=self.settings.FACE_MATCH_THRESHOLD_VERSION,
+            release_threshold=self.settings.FACE_MATCH_RELEASE_THRESHOLD,
+            release_model_version=self.settings.FACE_MATCH_RELEASE_MODEL_VERSION))
 
     # Infrastructure
     @property
@@ -206,9 +216,50 @@ class ServiceContainer:
 
         def build():
             if s.REDIS_URL:
-                return RedisIdempotencyStore(self.redis, s.IDEMPOTENCY_TTL_SEC, prefix=s.REDIS_KEY_PREFIX + "idem:")
-            return InMemoryIdempotencyStore(s.IDEMPOTENCY_TTL_SEC)
+                return RedisIdempotencyStore(self.redis, s.IDEMPOTENCY_TTL_SEC, prefix=s.REDIS_KEY_PREFIX + "idem:",
+                                             lease_sec=s.FACE_MATCH_PROCESSING_LEASE_SEC)
+            if s.is_production:
+                raise RuntimeError("REDIS_URL is required for production face-match idempotency")
+            return InMemoryIdempotencyStore(s.IDEMPOTENCY_TTL_SEC, lease_sec=s.FACE_MATCH_PROCESSING_LEASE_SEC)
         return self._get("idempotency", build)
+
+    @property
+    def registered_liveness(self) -> RegisteredLiveness:
+        return self._get("registered_liveness", lambda: RegisteredLiveness(self.redis, self.settings))
+
+    @property
+    def session_token_verifier(self) -> SessionTokenVerifier:
+        s = self.settings
+        return self._get("session_token_verifier", lambda: SessionTokenVerifier(
+            s.BACKEND_SESSION_ISSUER, s.BACKEND_SESSION_AUDIENCE, s.BACKEND_SESSION_JWKS_URL,
+            s.BACKEND_SESSION_JWKS_PATH, s.REQUIRE_BACKEND_ATTESTATION, s.BACKEND_ATTESTATION_MAX_AGE_SEC,
+        ))
+
+    @property
+    def liveness_callback_worker(self) -> LivenessCallbackWorker:
+        s = self.settings
+        return self._get("liveness_callback_worker", lambda: LivenessCallbackWorker(
+            self.registered_liveness, self.signer, s.LIVENESS_RESULT_CALLBACK_URL,
+            callback_key=s.LIVENESS_RESULT_CALLBACK_KEY.get_secret_value() or None,
+        ))
+
+    def face_match_inventory(self) -> dict:
+        """Report configured and actually loaded versions without loading new models."""
+        s = self.settings
+        key = s.FACE_EMBEDDER_MODEL_KEY
+        spec = self.registry.specs.get(key)
+        with self._lock:
+            pipeline = self._overrides.get("face_match", self._cache.get("face_match"))
+            return {
+                "model_key": key,
+                "configured_model_version": spec.version if spec else None,
+                "model_version": pipeline.model_version if pipeline is not None else None,
+                "loaded": pipeline is not None,
+                "release_model_version": s.FACE_MATCH_RELEASE_MODEL_VERSION or None,
+                "threshold_version": s.FACE_MATCH_THRESHOLD_VERSION or None,
+                "release_threshold": s.FACE_MATCH_RELEASE_THRESHOLD,
+                "inconclusive_margin": s.FACE_MATCH_INCONCLUSIVE_MARGIN,
+            }
 
     @property
     def session_results(self) -> SessionResultReporter:
@@ -282,7 +333,7 @@ class ServiceContainer:
             for name, component in list(self._cache.items()):
                 close = getattr(component, "close", None)
                 if callable(close) and name in {"face_detector", "face_landmarker", "pad_model", "evidence_builder",
-                                                "session_results"}:
+                                                "session_results", "liveness_callback_worker", "redis"}:
                     try:
                         close()
                     except Exception:

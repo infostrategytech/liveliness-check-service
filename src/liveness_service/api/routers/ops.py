@@ -25,6 +25,7 @@ def model_inventory(container=Depends(get_container)) -> dict:
     reg = container.registry
     return {
         "environment": container.settings.ENVIRONMENT,
+        "active_face_match": container.face_match_inventory(),
         "models": {k: {"version": s.version, "task": s.task, "license": s.license,
                        "commercial_use": s.commercial_use, "pinned": s.sha256 is not None,
                        "present": reg.path_for(s).is_file()} for k, s in reg.specs.items()},
