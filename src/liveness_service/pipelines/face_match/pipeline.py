@@ -59,6 +59,10 @@ class FaceMatchPipeline:
     def model_version(self) -> str:
         return self._embedder.model_version
 
+    @property
+    def inconclusive_margin(self) -> float:
+        return self._margin
+
     # Image preparation
     def _decode(self, data: bytes) -> np.ndarray:
         return np.asarray(decode_camera_frame(data, max_pixels=self._max_pixels), dtype=np.uint8)
@@ -105,7 +109,7 @@ class FaceMatchPipeline:
             return FaceMatchResult(
                 status=status,
                 reason_code=reason,
-                similarity_score=None if score is None else round(score, 4),
+                similarity_score=score,
                 threshold_applied=threshold,
                 selfie_quality=sq,
                 id_photo_quality=iq,

@@ -25,6 +25,10 @@ def utc_timestamp(seconds: float) -> str:
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def redis_text(value: str | bytes) -> str:
+    return value.decode() if isinstance(value, bytes) else value
+
+
 def digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
@@ -34,7 +38,7 @@ class RegisteredLiveness:
         self.redis = redis
         self.settings = settings
         self.clock = clock
-        self.prefix = f"{settings.LIVENESS_REDIS_NAMESPACE}:{{registered}}:"
+        self.prefix = f"{settings.REDIS_KEY_PREFIX.rstrip(':')}:{{registered}}:"
         self.expirations = self.prefix + "expirations"
         self.outbox = self.prefix + "outbox"
         self.replay_key = self.prefix + "replay"
@@ -87,14 +91,23 @@ class RegisteredLiveness:
             "next_nonce": state["nonce"] if state["status"] == "PENDING" else None,
         }
 
-    def upload(self, service, claims: dict, key: str | None, meta, neutral: bytes, steps: list[bytes]) -> dict:
+    def upload(self, service, claims: dict, key: str | None, meta, neutral: bytes | None, steps: list[bytes]) -> dict:
         if not key or key != meta.package_id:
             raise CaptureRejected(422, "Idempotency-Key must match package_id")
-        actual_hashes = [hashlib.sha256(frame).hexdigest() for frame in (neutral, *steps)]
+        streamed = meta.challenge_id and meta.challenge_evidence and meta.challenge_evidence.step_index is not None
+        if not neutral and not streamed:
+            raise CaptureRejected(400, "neutral_frame is required")
+        neutral_hash = hashlib.sha256(neutral).hexdigest() if neutral else meta.frame_sha256[0]
+        actual_hashes = [neutral_hash, *(hashlib.sha256(frame).hexdigest() for frame in steps)]
         if actual_hashes != meta.frame_sha256:
             raise CaptureRejected(400, "Frame integrity validation failed")
-        request_fingerprint = fingerprint(meta.model_dump(mode="json"))
-        frame_set = fingerprint({"frame_sha256": actual_hashes})
+        package = meta.model_dump(mode="json")
+        if package["challenge_evidence"] is not None and not streamed:
+            package["challenge_evidence"].pop("step_index", None)
+        request_fingerprint = fingerprint(package)
+        legacy_frame_set = fingerprint({"frame_sha256": actual_hashes})
+        phase = "passive" if not meta.challenge_id else "step" if streamed else "challenge"
+        frame_set = fingerprint({"frame_sha256": actual_hashes, "phase": phase})
         session_key = self.prefix + "session:" + digest(claims["jti"])
         for _ in range(5):
             result = None
@@ -114,7 +127,8 @@ class RegisteredLiveness:
                         raise CaptureRejected(410, "Liveness session expired")
                     if state["status"] in FINAL_STATES:
                         raise CaptureRejected(409, "Liveness session already completed")
-                    if frame_set in state["frame_sets"]:
+                    seen = state["frame_sets"]
+                    if frame_set in seen or (legacy_frame_set in seen and (phase != "challenge" or steps)):
                         raise CaptureRejected(409, "Capture frames have already been submitted")
                     self._begin_attempt(state, meta)
                     raw_replay = tx.get(self.replay_key)
@@ -161,7 +175,7 @@ class RegisteredLiveness:
                             "sha256": result["capture_sha256"],
                         }
                         tx.set(self._capture_key(result["capture_ref"]), json.dumps(capture),
-                               ex=self.settings.CAPTURE_RETENTION_SEC)
+                               ex=self.settings.CAPTURE_RETENTION_DAYS * 86400)
                     tx.execute()
             except WatchError as exc:
                 # A lost connection can mean EXEC committed but its reply never arrived.
@@ -204,7 +218,7 @@ class RegisteredLiveness:
             result.update(status="FAILED", can_retry=False, next_nonce=None)
             status = "FAILED"
         state["status"] = status if status in FINAL_STATES else "IN_PROGRESS"
-        state["awaiting_step_up"] = status == "STEP_UP_REQUIRED"
+        state["awaiting_step_up"] = status in {"STEP_UP_REQUIRED", "STEP_ACCEPTED", "STEP_RETRY"}
         result["attempts_remaining"] = remaining if status not in FINAL_STATES else 0
         if status in {"RECAPTURE", "RETRY_ALLOWED"}:
             state["nonce"] = secrets.token_urlsafe(24)
@@ -212,6 +226,8 @@ class RegisteredLiveness:
             result["attempt_nonce"] = state["nonce"]
             if status == "RECAPTURE":
                 result["next_nonce"] = state["nonce"]
+        if isinstance(result.get("model_version"), str):
+            state["model_version"] = result["model_version"]
         state["attempts"].append({
             "attempt": state["attempt_count"], "stage": result["stage"], "status": status,
             "reason_code": result["reason_code"], "at": utc_timestamp(self.clock()),
@@ -229,8 +245,8 @@ class RegisteredLiveness:
             "status": state["status"], "reason_code": reason, "attempts_used": state["attempt_count"],
             "attempts": state["attempts"], "capture": capture, "completed_at": utc_timestamp(now),
         }
-        if result and result.get("model_version"):
-            body["model_versions"] = {"liveness": result["model_version"]}
+        if state.get("model_version"):
+            body["model_versions"] = {"liveness": state["model_version"]}
         tx.set(session_key, json.dumps(state), ex=CALLBACK_WINDOW)
         tx.expire(self.prefix + "id:" + digest(state["liveness_session_id"]), CALLBACK_WINDOW)
         tx.zrem(self.expirations, session_key)

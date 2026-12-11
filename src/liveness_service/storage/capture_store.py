@@ -6,6 +6,7 @@ import os
 import re
 import tempfile
 import time
+from os import replace
 from pathlib import Path
 from typing import Optional, Protocol, Sequence, Union
 
@@ -27,6 +28,7 @@ class CaptureStore(Protocol):
     def put(self, key: str, data: bytes) -> str: ...
     def get(self, capture_ref: str, expected_sha256: Optional[str] = None) -> bytes: ...
     def stored_at(self, capture_ref: str) -> float: ...
+    def delete(self, capture_ref: str) -> None: ...
 
 
 def parse_keys(raw: Union[None, str, Sequence[str]]) -> list[str]:
@@ -71,6 +73,12 @@ class LocalCaptureStore:
         if not path.is_file():
             raise CaptureNotFound(capture_ref)
         return path
+
+    def delete(self, capture_ref: str) -> None:
+        try:
+            self._ref_path(capture_ref).unlink(missing_ok=True)
+        except CaptureNotFound:
+            pass
 
     def stored_at(self, capture_ref: str) -> float:
         """Unix timestamp when the capture was stored."""
@@ -156,6 +164,9 @@ class S3CaptureStore:
     def _missing(self, exc: Exception) -> bool:
         code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
         return code in ("NoSuchKey", "404", "NotFound")
+
+    def delete(self, capture_ref: str) -> None:
+        self._s3.delete_object(Bucket=self._bucket, Key=self._ref_key(capture_ref))
 
     def stored_at(self, capture_ref: str) -> float:
         obj = self._ref_key(capture_ref)

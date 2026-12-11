@@ -20,7 +20,7 @@ from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG, HEAD_
 from liveness_service.pipelines.liveness.movement import MovementUnavailable, measure_challenge_movement
 from liveness_service.pipelines.liveness.state_machine import DEFAULT_VERIFIER
 from liveness_service.schemas.face_match import FaceMatchRequest, IdDocument
-from liveness_service.services.face_match import InvalidIdPhoto
+from liveness_service.services.face_match import InvalidIdPhoto, ModelThresholdConflict
 
 
 def require_demo_enabled(container=Depends(get_container)) -> None:
@@ -72,6 +72,8 @@ async def demo_face_match(
     )
     try:
         outcome = await run_in_threadpool(service.handle, req)
+    except ModelThresholdConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
     except InvalidIdPhoto as exc:
         raise HTTPException(422, str(exc)) from exc
 

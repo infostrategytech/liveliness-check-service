@@ -73,9 +73,11 @@ class PassiveLivenessPipeline:
             raise RuntimeError("Frame assessor is not configured")
         assessment = self.frame_assessor.analyze(image)
         if assessment["status"] != "OK":
+            model_version = getattr(self.frame_assessor, "model_version", None)
             result = {"status": "RECAPTURE", "reason_code": assessment["reason_code"],
                       "user_message": assessment["instruction"], "step_up_session": None,
-                      "verified_selfie_sha256": None}
+                      "verified_selfie_sha256": None,
+                      "model_version": model_version if isinstance(model_version, str) else None}
         else:
             result = self.verify(image_bytes, FaceBox(**assessment["face"]["box"]))
         if include_assessment:

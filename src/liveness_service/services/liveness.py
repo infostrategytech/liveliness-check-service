@@ -70,7 +70,21 @@ class LivenessService:
         self.evidence_builder = evidence_builder
         self.policy = policy
 
+    def with_challenge_store(self, store) -> "LivenessService":
+        service = copy(self)
+        service.challenge_manager = copy(self.challenge_manager)
+        service.challenge_manager.store = store
+        service.passive = copy(self.passive)
+        service.passive.challenge_manager = service.challenge_manager
+        return service
+
     def process(self, meta: CaptureMetadata, neutral: Optional[bytes], steps: Sequence[bytes]) -> Dict[str, Any]:
+        result = self.evaluate(meta, neutral, steps)
+        self.store_result(meta, neutral, result)
+        self.record(meta, result)
+        return result
+
+    def evaluate(self, meta: CaptureMetadata, neutral: Optional[bytes], steps: Sequence[bytes]) -> Dict[str, Any]:
         ev = meta.challenge_evidence
         if meta.challenge_id is not None and ev is not None and ev.step_index is not None:
             return self._active_step(meta, neutral, steps)
@@ -84,13 +98,12 @@ class LivenessService:
             result, stage = self._passive(meta, neutral), "passive"
         else:
             result, stage = self._active(meta, neutral, steps), "challenge"
-        response = {"package_id": meta.package_id, "kyc_session_id": meta.kyc_session_id, "stage": stage, **result}
-        self.store_result(meta, neutral, response)
-        self.record(meta, response)
-        return response
+        return {"package_id": meta.package_id, "kyc_session_id": meta.kyc_session_id, "stage": stage, **result}
 
-    def store_result(self, meta: CaptureMetadata, neutral: bytes, result: dict) -> None:
+    def store_result(self, meta: CaptureMetadata, neutral: Optional[bytes], result: dict) -> None:
         if result.get("status") == "SUCCESSFUL":
+            if not neutral:
+                raise CaptureRejected(400, "neutral_frame is required for a successful capture")
             key = "cap_" + re.sub(r"[^A-Za-z0-9_-]", "", meta.package_id)[:48] + "_" + uuid.uuid4().hex
             result["capture_ref"] = self.store.put(key, neutral)
             result["capture_sha256"] = _sha(neutral)
@@ -153,8 +166,10 @@ class LivenessService:
             raise CaptureRejected(400, "step_index is outside this challenge session")
         refused = self.challenge_manager.check_step(meta.challenge_id, meta.challenge_nonce,
                                                     (meta.kyc_session_id, meta.frame_sha256[0]))
+        version = getattr(self.passive.frame_assessor, "model_version", None)
         base = {"package_id": meta.package_id, "kyc_session_id": meta.kyc_session_id, "stage": "challenge_step",
-                "session_id": meta.challenge_id, "step_index": idx}
+                "session_id": meta.challenge_id, "step_index": idx,
+                "model_version": version if isinstance(version, str) and not refused else None}
         if refused:
             return {**base, "status": "FAILED", "reason_code": refused, "user_message": "Please start again."}
         (group,) = self._split_groups(ev.groups, steps, 1)
@@ -167,7 +182,6 @@ class LivenessService:
                    "retries_left": left}
             if self.policy.expose_diagnostics:
                 out["challenge_diagnostics"] = exc.diagnostics
-            self.recorder.liveness("challenge_step", out, {"kyc_session_id": meta.kyc_session_id})
             return out
         self.challenge_manager.accept_step(meta.challenge_id, idx, step)
         out = {**base, "status": "STEP_ACCEPTED", "reason_code": "STEP_VERIFIED", "user_message": "Movement confirmed."}

@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     # Face match
     FACE_EMBEDDER_MODEL_KEY: str = "face_embedder"
     FACE_MATCH_INCONCLUSIVE_MARGIN: float = Field(default=0.05, ge=0, le=0.5)
+    FACE_MATCH_RELEASE_MODEL_VERSION: str = ""
+    FACE_MATCH_THRESHOLD_VERSION: str = ""
+    FACE_MATCH_RELEASE_THRESHOLD: Optional[float] = Field(default=None, ge=-1, le=1)
     FACE_MATCH_MAX_ID_PHOTO_BYTES: int = Field(default=2 * 1024 * 1024, gt=0)
     # Compare against the current provider without using shadow results for KYC decisions.
     FACE_MATCH_SHADOW_ENABLED: bool = False
@@ -95,10 +98,20 @@ class Settings(BaseSettings):
     RESULT_SIGNING_SECRET: SecretStr = SecretStr("")
     RESULT_SIGNING_KID: str = "ai-face-match-1"
     IDEMPOTENCY_TTL_SEC: int = Field(default=24 * 3600, gt=0)
+    FACE_MATCH_PROCESSING_LEASE_SEC: int = Field(default=120, ge=10)
 
     # Redis shares challenge and idempotency state across workers.
     REDIS_URL: str = ""
     REDIS_KEY_PREFIX: str = "liveness:"
+
+    # Backend-registered liveness, verified once by Backend before it signs the token.
+    ENABLE_REGISTERED_LIVENESS: bool = False
+    BACKEND_SESSION_JWKS_URL: str = ""
+    BACKEND_SESSION_JWKS_PATH: Optional[Path] = None
+    BACKEND_SESSION_ISSUER: str = "kyc-backend"
+    BACKEND_SESSION_AUDIENCE: str = "liveness-ai"
+    REQUIRE_BACKEND_ATTESTATION: bool = False
+    BACKEND_ATTESTATION_MAX_AGE_SEC: int = Field(default=600, gt=0)
 
     # Capture storage
     CAPTURE_STORE_BACKEND: str = Field(default="local", pattern="^(local|s3)$")
@@ -114,6 +127,14 @@ class Settings(BaseSettings):
 
     # Monitoring
     PREDICTION_LOG_PATH: Optional[Path] = PROJECT_ROOT / "artifacts" / "predictions" / "decisions.jsonl"
+
+    @model_validator(mode="after")
+    def _validate_face_match_release(self) -> "Settings":
+        pin = (bool(self.FACE_MATCH_RELEASE_MODEL_VERSION), bool(self.FACE_MATCH_THRESHOLD_VERSION),
+               self.FACE_MATCH_RELEASE_THRESHOLD is not None)
+        if any(pin) and not all(pin):
+            raise ValueError("Configure the face-match release model, threshold and threshold version together")
+        return self
 
     @property
     def quality(self):
