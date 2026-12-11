@@ -58,7 +58,7 @@ class LocalCaptureStore:
             try:
                 output.write(blob)
                 output.close()
-                replace(temporary_path, path)
+                os.replace(temporary_path, path)
             finally:
                 temporary_path.unlink(missing_ok=True)
         return _REF_PREFIX + key
@@ -227,7 +227,7 @@ class S3CaptureStore:
 
 def build_capture_store(settings):
     key = settings.CAPTURE_ENCRYPTION_KEY.get_secret_value() or None
-    if key is None and settings.ENVIRONMENT != "dev":
+    if key is None and settings.ENVIRONMENT not in {"dev", "development"}:
         raise RuntimeError("CAPTURE_ENCRYPTION_KEY is required outside development")
     if settings.CAPTURE_STORE_BACKEND == "s3":
         if not settings.CAPTURE_S3_BUCKET:

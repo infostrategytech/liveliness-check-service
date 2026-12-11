@@ -27,4 +27,4 @@ def test_invalid_confidence(value):
 
 def test_invalid_environment():
     with pytest.raises(ValidationError):
-        Settings(_env_file=None, ENVIRONMENT="prod")
+        Settings(_env_file=None, ENVIRONMENT="invalid")

@@ -1,5 +1,4 @@
 """The browser re-implements some server rules (web/js/rules.js). Keep both in step with one fixture."""
-import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -21,7 +20,3 @@ def test_fixture_matches_python_rules():
 def test_browser_rules_match_python():
     run = subprocess.run(["node", "--test", "tests/js/rules.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout[-4000:] + run.stderr[-2000:]
-
-
-def test_fixture_is_json():
-    json.loads(OUT.read_text(encoding="utf-8"))

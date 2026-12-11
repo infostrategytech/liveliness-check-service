@@ -12,7 +12,7 @@ Provision private Redis with persistence and enough capacity to retain session a
 
 ### Deploy with the existing Dockerfile
 
-Deploy the liveness service using the `Dockerfile` in the repository root. 
+Deploy the liveness service using the `Dockerfile` in the repository root.
 
 The build runs `pip install .` to install the service and its Python dependencies from
 `pyproject.toml`. The commands below assume a single Linux host with the ingress proxy on the

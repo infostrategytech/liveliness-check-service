@@ -12,7 +12,7 @@ from statistics import median
 from typing import Any, Dict, List, Mapping, Sequence, Tuple
 
 from liveness_service.pipelines.frame_assessment.head_pose import average_quaternions, relative_challenge_pose
-from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
+from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG, HEAD_TURN_CHALLENGES
 
 POSE_METRICS = ("yaw", "pitch")
 TraceResult = Tuple[bool, str, Dict[str, Any]]
@@ -65,7 +65,7 @@ class CaptureTraceVerifier:
         if any(f != 1 for f in faces):
             return False, "INVALID_FACE_COUNT", details
 
-        max_gap = r.head_turn_max_gap_ms if head_turn else r.max_gap_ms
+        max_gap = r.max_gap_ms
         details["max_gap_ms"] = max_gap
         n = r.neutral_samples
         if head_turn:

@@ -45,7 +45,7 @@ function computeBaseline(w3, ch, isPose) {
     if (spread > 3.8) return null;
     return { baseQ, base: { yaw: baseYaw, pitch: basePitch } };
   }
-  if (Math.max(...w3.map(f => f.rawVal)) > ch.neutral_max * 0.85) return null;
+  if (Math.max(...w3.map(f => f.rawVal)) > ch.neutral_max * 0.92) return null;
   const baseQ = w3.every(f => f.q) ? averageQuaternions(w3.map(f => f.q)) : null;
   return { baseQ, base: { yaw: median3(w3.map(f => f.yaw)), pitch: median3(w3.map(f => f.pitch)) } };
 }
@@ -189,13 +189,16 @@ export function advanceLiveness(metrics, nFaces, quality) {
   })[ch.metric] ?? 0;
 
   // Add a small margin to account for differences in browser and server landmarks.
-  const uiTarget = ch.threshold * 1.12;
-  const uiNeutralMax = isPose ? ch.neutral_max * 0.78 : ch.neutral_max * 0.85;
+  const uiTarget = ch.threshold * 1.08;
+  const uiNeutralMax = isPose ? ch.neutral_max * 0.82 : ch.neutral_max * 0.92;
   const isNeutral = isPose ? Math.abs(val) <= uiNeutralMax : val <= uiNeutralMax;
   const isTarget = ch.direction === "negative" ? val <= -uiTarget : val >= uiTarget;
 
-  // Sample faster for blinks and leave extra room under the server's frame-gap limit.
-  const frameGap = ch.kind === "pulse" ? 70 : (liveness.awaitReturn ? 95 : 85);
+  // Capture 3 baseline frames at 95 ms (>= 180 ms span, above server's 150 ms rule),
+  // then sample faster (70 ms for blink/open mouth, 85 ms for holds) to stay under the 500 ms gap limit.
+  const frameGap = !liveness.stepSawNeutral
+    ? 95
+    : (ch.kind === "pulse" ? 70 : (liveness.awaitReturn ? 95 : 85));
   const maxFrames = 45;
   const lastFrame = liveness.stepFrames[liveness.stepFrames.length - 1];
   // Reset the step if a camera or CPU stall exceeds the server's frame-gap limit.
@@ -256,19 +259,29 @@ export function advanceLiveness(metrics, nFaces, quality) {
   if (!liveness.stepSawNeutral) {
     dom.challengeProgress.style.width = "8%";
     if (liveness.stepFrames.length < 3) {
-      dom.challengeHint.textContent = `Step ${liveness.stepIdx + 1} of ${liveness.challenges.length}: Hold steady...`;
-      say(`Step ${liveness.stepIdx + 1}/${liveness.challenges.length}: ${ch.instruction}`, true);
+      const msg = liveness.settlingMsg || ch.instruction;
+      dom.challengeHint.textContent = `Step ${liveness.stepIdx + 1} of ${liveness.challenges.length}: ${msg}`;
+      say(`Step ${liveness.stepIdx + 1}/${liveness.challenges.length}: ${msg}`, true);
       return;
     }
     const w3 = liveness.stepFrames.slice(-3);
-    const cal = computeBaseline(w3, ch, isPose);
-    if (!cal) {
-      // Wait for three stable frames before starting the movement check.
-      liveness.stepFrames = liveness.stepFrames.slice(-2);
-      dom.challengeHint.textContent = `Step ${liveness.stepIdx + 1} of ${liveness.challenges.length}: Look straight and hold steady briefly.`;
-      say(`Step ${liveness.stepIdx + 1}/${liveness.challenges.length}: Look straight at the camera first.`, true);
+    // If 3 frames arrived faster than 180 ms, keep collecting without dropping frame 0 or flashing text.
+    if (w3[2].t_ms - w3[0].t_ms < 180) {
       return;
     }
+    const cal = computeBaseline(w3, ch, isPose);
+    if (!cal) {
+      // Face is still settling from the previous step: slide the window smoothly without flickering prompts.
+      liveness.stepFrames = liveness.stepFrames.slice(-2);
+      const settleMsg = isPose
+        ? "Look straight at the camera first."
+        : (ch.code === "BLINK" ? "Keep your eyes open briefly first." : "Relax your face briefly first.");
+      liveness.settlingMsg = settleMsg;
+      dom.challengeHint.textContent = `Step ${liveness.stepIdx + 1} of ${liveness.challenges.length}: ${settleMsg}`;
+      say(`Step ${liveness.stepIdx + 1}/${liveness.challenges.length}: ${settleMsg}`, true);
+      return;
+    }
+    liveness.settlingMsg = null;
     liveness.stepFrames = w3;
     liveness.stepBaseQ = cal.baseQ;
     liveness.stepBase = cal.base;
@@ -286,8 +299,10 @@ export function advanceLiveness(metrics, nFaces, quality) {
   if (!liveness.stepMoved) {
     if (!isCalmIdle) {
       liveness.stepMoved = true;
-    } else if (liveness.stepFrames.length > 4) {
-      const tail3 = liveness.stepFrames.slice(-3);
+    } else if (liveness.stepFrames.length > 6) {
+      // Pick 3 evenly spaced calm frames spanning >= 180 ms (works even when pulse frameGap is 70 ms).
+      const frames = liveness.stepFrames;
+      const tail3 = [frames[frames.length - 5], frames[frames.length - 3], frames[frames.length - 1]];
       const refreshed = computeBaseline(tail3, ch, isPose);
       if (refreshed) {
         liveness.stepFrames = tail3;
