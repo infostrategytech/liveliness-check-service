@@ -29,3 +29,19 @@ def test_challenge_catalog_and_retired_routes(make_client):
     assert len(client.get("/v1/liveness/challenges").json()["challenges"]) == 6
     for path in ("/api/liveness/passive", "/api/liveness/verify", "/api/liveness/session"):
         assert client.post(path).status_code in (404, 405)
+
+
+def test_missing_registry_is_reported_not_a_500(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from liveness_service.config.settings import Settings
+    from liveness_service.main import create_app
+
+    settings = Settings(_env_file=None, ENVIRONMENT="dev", WARMUP_ON_STARTUP=False,
+                        MODEL_REGISTRY_PATH=tmp_path / "configs" / "models.yaml")
+    with TestClient(create_app(settings), raise_server_exceptions=False) as client:
+        health = client.get("/api/health")
+        assert health.status_code == 200 and health.json()["status"] == "degraded"
+        assert client.get("/api/ready").status_code == 503
+        for path in ("/v1/models", "/models/face_landmarker.task", "/models/thresholds.json"):
+            assert client.get(path).status_code == 503
