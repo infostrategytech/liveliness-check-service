@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 
 from liveness_service.api.dependencies import get_container
 from liveness_service.pipelines.liveness.catalog import CHALLENGE_CATALOG
+from liveness_service.registry.model_registry import ModelRegistryError
 
 router = APIRouter(tags=["system"])
 
@@ -27,7 +28,10 @@ def health(container=Depends(get_container)) -> dict:
     components = container.readiness()
     occ = components.get("occlusion_gate", {})
     pad = components.get("pad_model", {})
-    landmarker_spec = container.registry.specs.get("face_landmarker")
+    try:
+        landmarker_spec = container.registry.specs.get("face_landmarker")
+    except ModelRegistryError:  # already reported per component by readiness()
+        landmarker_spec = None
     return {
         "status": "ok" if all(c["ready"] for c in components.values()) else "degraded",
         "app": container.settings.APP_NAME,

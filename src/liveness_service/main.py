@@ -8,8 +8,8 @@ from contextlib import asynccontextmanager
 from typing import Optional
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -19,6 +19,7 @@ from liveness_service.api.middleware import install_middleware
 from liveness_service.api.routers import ALL_ROUTERS
 from liveness_service.config.logging import configure_logging
 from liveness_service.config.settings import Settings, get_settings
+from liveness_service.registry.model_registry import ModelRegistryError
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +91,12 @@ def create_app(settings: Optional[Settings] = None, container: Optional[ServiceC
     app = FastAPI(title=settings.APP_NAME, version=__version__, lifespan=lifespan)
     app.state.container = container
     install_middleware(app)
+
+    @app.exception_handler(ModelRegistryError)
+    async def registry_unavailable(request: Request, exc: ModelRegistryError) -> JSONResponse:
+        logger.error("model_registry.unavailable: %s", exc)
+        return JSONResponse({"detail": "Model registry unavailable; see /api/ready"}, status_code=503)
+
     for router in ALL_ROUTERS:
         app.include_router(router)
 
