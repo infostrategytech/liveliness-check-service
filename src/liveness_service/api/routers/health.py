@@ -37,6 +37,7 @@ def health(container=Depends(get_container)) -> dict:
         "app": container.settings.APP_NAME,
         "environment": container.settings.ENVIRONMENT,
         "components": components,
+        "infrastructure": container.infrastructure(),
         "model_version": occ.get("model_version"),
         "unified_threshold": container.occlusion_gate.threshold if occ.get("ready") else None,
         "passive_pad_ready": bool(pad.get("ready")),
@@ -50,9 +51,10 @@ def health(container=Depends(get_container)) -> dict:
 def ready(container=Depends(get_container)) -> dict:
     """Readiness probe: 503 until every model-backed component can serve."""
     components = container.readiness()
-    if not all(c["ready"] for c in components.values()):
-        raise HTTPException(503, detail=components)
-    return {"status": "ready", "components": components}
+    infrastructure = container.infrastructure()
+    if not all(c["ready"] for c in (*components.values(), *infrastructure.values())):
+        raise HTTPException(503, detail={**components, **infrastructure})
+    return {"status": "ready", "components": components, "infrastructure": infrastructure}
 
 
 @router.get("/config.json")

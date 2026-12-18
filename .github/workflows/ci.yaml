@@ -115,6 +115,8 @@ jobs:
     name: Deploy to Development Environment
     runs-on: ubuntu-latest
     needs: push-to-ecr
+    env:
+      DEPLOY_PATH: /home/ubuntu/liveliness-check-service
     steps:
       - uses: aws-actions/configure-aws-credentials@v5
         with:
