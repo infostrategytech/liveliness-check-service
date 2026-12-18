@@ -16,6 +16,7 @@ import logging
 import math
 import re
 import uuid
+from copy import copy
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 

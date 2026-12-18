@@ -45,3 +45,20 @@ def test_missing_registry_is_reported_not_a_500(tmp_path):
         assert client.get("/api/ready").status_code == 503
         for path in ("/v1/models", "/models/face_landmarker.task", "/models/thresholds.json"):
             assert client.get(path).status_code == 503
+
+
+def test_ready_reports_broken_capture_settings(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from liveness_service.config.settings import Settings
+    from liveness_service.main import create_app
+
+    settings = Settings(_env_file=None, ENVIRONMENT="dev", WARMUP_ON_STARTUP=False, CAPTURE_STORE_BACKEND="local",
+                        CAPTURE_STORE_DIR=tmp_path / "captures", CAPTURE_ENCRYPTION_KEY="not-a-fernet-key",
+                        REDIS_URL="redis://127.0.0.1:1/0")
+    with TestClient(create_app(settings), raise_server_exceptions=False) as client:
+        infra = client.get("/api/health").json()["infrastructure"]
+        assert infra["capture_store"]["ready"] is False and "Fernet" in infra["capture_store"]["error"]
+        assert infra["session_store"]["ready"] is False
+        assert infra["result_signing"]["persistent_key"] is False
+        assert client.get("/api/ready").status_code == 503

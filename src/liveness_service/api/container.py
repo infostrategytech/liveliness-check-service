@@ -298,6 +298,49 @@ class ServiceContainer:
                 out[name] = {"ready": False, "error": str(exc)}
         return out
 
+    def infrastructure(self) -> Dict[str, Dict[str, Any]]:
+        """Check the storage, session and signing settings that captures depend on. Never raises."""
+        import os
+        import tempfile
+
+        s = self.settings
+        out: Dict[str, Dict[str, Any]] = {}
+        try:
+            store = self.capture_store
+            if s.CAPTURE_STORE_BACKEND != "s3":
+                root = s.CAPTURE_STORE_DIR
+                root.mkdir(parents=True, exist_ok=True)
+                fd, probe = tempfile.mkstemp(dir=root, prefix=".ready_")
+                os.close(fd)
+                os.unlink(probe)
+            out["capture_store"] = {"ready": True, "backend": type(store).__name__}
+        except Exception as exc:
+            out["capture_store"] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+        if s.REDIS_URL:
+            try:
+                import redis
+
+                client = redis.Redis.from_url(s.REDIS_URL, socket_timeout=2, socket_connect_timeout=2)
+                try:
+                    client.ping()
+                finally:
+                    client.close()
+                out["session_store"] = {"ready": True, "backend": "redis"}
+            except Exception as exc:
+                out["session_store"] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+        else:
+            out["session_store"] = {"ready": True, "backend": "memory",
+                                    "warning": "REDIS_URL is not set: sessions are lost on restart"}
+        try:
+            signer = self.signer
+            persistent = not signer.kid.endswith("-dev")
+            out["result_signing"] = {"ready": persistent or not s.is_production, "persistent_key": persistent}
+            if not persistent:
+                out["result_signing"]["warning"] = "Throwaway signing key: signatures change on every restart"
+        except Exception as exc:
+            out["result_signing"] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+        return out
+
     def warmup(self) -> Dict[str, float]:
         """Load and run each model once; log failures without aborting startup."""
         import time
